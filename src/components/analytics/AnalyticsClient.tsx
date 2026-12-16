@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Activity } from "lucide-react";
+import { CampusHealthScoreCard, type HealthTrendPoint } from "@/components/analytics/CampusHealthScoreCard";
 import { Button, Card, EmptyState, Input, Skeleton } from "@/components/ui/primitives";
 import { useAccessibility } from "@/features/accessibility/AccessibilityProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
@@ -111,6 +111,79 @@ export function AnalyticsClient({
     };
   }, [filtered, locale]);
 
+  const dynamicHealthScore = useMemo<CampusHealthScore>(() => {
+    const totalIssues = filtered.length;
+    if (totalIssues < 3) {
+      return {
+        ...healthScore,
+        totalIssues,
+        resolvedCount: filtered.filter((i) => i.status === "resolved").length,
+        status: totalIssues === 0 ? "insufficient_data" : healthScore.status,
+      };
+    }
+    const resolvedRows = filtered.filter((i) => i.status === "resolved");
+    const resolvedCount = resolvedRows.length;
+    const resolutionRate = Math.round((resolvedCount / totalIssues) * 100);
+    const withDue = resolvedRows.filter((i) => i.due_date && i.resolved_at);
+    const onTimeRate =
+      withDue.length > 0
+        ? Math.round(
+            (withDue.filter(
+              (i) => new Date(i.resolved_at as string) <= new Date(i.due_date as string)
+            ).length /
+              withDue.length) *
+              100
+          )
+        : resolutionRate;
+    const reopenedCount = filtered.filter((i) => i.status === "reopened").length;
+    const firstTimeResolutionRate =
+      resolvedCount + reopenedCount > 0
+        ? Math.round((resolvedCount / (resolvedCount + reopenedCount)) * 100)
+        : 100;
+    const satisfactionRate =
+      avgSatisfaction !== null
+        ? Math.round((avgSatisfaction / 5) * 100)
+        : healthScore.satisfactionRate ?? 80;
+    const score = Math.round(
+      resolutionRate * 0.4 +
+        onTimeRate * 0.3 +
+        satisfactionRate * 0.2 +
+        firstTimeResolutionRate * 0.1
+    );
+    return {
+      score,
+      status: "ready",
+      totalIssues,
+      resolvedCount,
+      onTimeRate,
+      resolutionRate,
+      satisfactionRate,
+      firstTimeResolutionRate,
+    };
+  }, [filtered, avgSatisfaction, healthScore]);
+
+  const healthTrend = useMemo<HealthTrendPoint[]>(() => {
+    const weekMap = new Map<string, { total: number; resolved: number }>();
+    for (const issue of filtered) {
+      const monthDay = issue.created_at.slice(0, 7); // YYYY-MM grouping
+      const bucket = weekMap.get(monthDay) ?? { total: 0, resolved: 0 };
+      bucket.total += 1;
+      if (issue.status === "resolved") bucket.resolved += 1;
+      weekMap.set(monthDay, bucket);
+    }
+    return Array.from(weekMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-6)
+      .map(([period, b]) => {
+        const resRate = Math.round((b.resolved / b.total) * 100);
+        const sat = dynamicHealthScore.satisfactionRate ?? 80;
+        return {
+          period,
+          score: Math.round(resRate * 0.7 + sat * 0.2 + 10),
+        };
+      });
+  }, [filtered, dynamicHealthScore]);
+
   return (
     <div className="mx-auto max-w-[1280px] space-y-8 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -159,8 +232,8 @@ export function AnalyticsClient({
         </Card>
       )}
 
-      {/* Summary KPIs + Campus Health Score */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Summary KPIs */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
           <p className="text-xs font-semibold text-[var(--text-secondary)]">
             {t("analytics.resolutionRate")}
@@ -191,23 +264,9 @@ export function AnalyticsClient({
               : t("dashboard.insufficientData")}
           </p>
         </Card>
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">
-              {t("dashboard.healthScoreTitle")}
-            </p>
-            <Activity className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-3xl font-extrabold text-[var(--primary)]">
-            {healthScore.status === "ready" && healthScore.score !== null
-              ? `${healthScore.score} / 100`
-              : t("dashboard.insufficientData")}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-            40% Resolution · 30% On-Time · 20% Satisfaction · 10% First-Time
-          </p>
-        </Card>
       </div>
+
+      <CampusHealthScoreCard healthScore={dynamicHealthScore} trend={healthTrend} />
 
       {filtered.length === 0 ? (
         <EmptyState

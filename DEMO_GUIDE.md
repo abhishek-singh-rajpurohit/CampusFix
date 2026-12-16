@@ -12,7 +12,7 @@
 2. Open `/map`: demonstrate color-coded building markers, live geocoding search (`/api/geocode`), OpenStreetMap attribution, and **Accessible List View** (automatic under Low-Data Mode).
 
 ## 3. Guided 5-Step Reporting & Duplicate Prevention (60 seconds)
-1. Sign in as a Student (`aarav.student@campusfix.demo` if seeded) and open `/report`.
+1. Sign in as a Student (use the temporary student credential printed locally when running `npm run seed:dev`) and open `/report`.
 2. **Step 1:** Type *"Projector flickering in Room 204"* — show the **rule-based Smart Classification suggestion** (`Internet & IT` → `IT & Network Support`).
 3. **Step 2:** Select *Academic Block B*, enter Floor/Room, and pick location on the map.
 4. **Step 3:** Attach a photo — explain automatic client-side WebP compression & EXIF privacy stripping.

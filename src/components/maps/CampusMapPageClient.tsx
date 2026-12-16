@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Compass, List, Map as MapIcon, MapPin, Search } from "lucide-react";
+import { AlertCircle, Compass, List, Map as MapIcon, MapPin, Search } from "lucide-react";
 import { DynamicCampusMap } from "@/components/maps/DynamicCampusMap";
 import {
   Button,
@@ -36,6 +36,7 @@ export function CampusMapPageClient({
   );
   const [forceMapInLowData, setForceMapInLowData] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [buildingId, setBuildingId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("");
   const [focusPosition, setFocusPosition] = useState<{
@@ -44,9 +45,23 @@ export function CampusMapPageClient({
     zoom?: number;
   } | null>(null);
   const [geocodeMsg, setGeocodeMsg] = useState<string | null>(null);
+  const [geocodeError, setGeocodeError] = useState<string | null>(null);
+
+  const autocompleteMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return locations
+      .filter(
+        (b) =>
+          b.building_name.toLowerCase().includes(q) ||
+          (b.building_code && b.building_code.toLowerCase().includes(q))
+      )
+      .slice(0, 5);
+  }, [locations, searchQuery]);
 
   const filteredIssues = useMemo(() => {
     return issues.filter((issue) => {
+      if (buildingId && issue.location_id !== buildingId) return false;
       if (categoryId && issue.category_id !== categoryId) return false;
       if (status && issue.status !== status) return false;
       if (searchQuery.trim()) {
@@ -57,45 +72,59 @@ export function CampusMapPageClient({
       }
       return true;
     });
-  }, [issues, categoryId, status, searchQuery]);
+  }, [issues, buildingId, categoryId, status, searchQuery]);
+
+  function selectBuildingFromDirectory(b: CampusLocation) {
+    setBuildingId(b.id);
+    setSearchQuery(b.building_name);
+    setGeocodeError(null);
+    setGeocodeMsg(b.building_name);
+    setFocusPosition({ lat: b.latitude, lng: b.longitude, zoom: 18 });
+  }
 
   async function handleLocationSearch(e: React.FormEvent) {
     e.preventDefault();
+    setGeocodeError(null);
     const q = searchQuery.trim();
     if (!q) return;
 
-    const matchingBuilding = locations.find((b) =>
-      b.building_name.toLowerCase().includes(q.toLowerCase())
+    const matchingBuilding = locations.find(
+      (b) =>
+        b.building_name.toLowerCase().includes(q.toLowerCase()) ||
+        (b.building_code && b.building_code.toLowerCase() === q.toLowerCase())
     );
     if (matchingBuilding) {
-      setFocusPosition({
-        lat: matchingBuilding.latitude,
-        lng: matchingBuilding.longitude,
-        zoom: 17,
-      });
-      setGeocodeMsg(matchingBuilding.building_name);
+      selectBuildingFromDirectory(matchingBuilding);
       return;
     }
 
     try {
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
       const data = (await res.json()) as {
-        results?: Array<{ label: string; latitude: number; longitude: number }>;
+        results?: Array<{
+          label: string;
+          latitude: number;
+          longitude: number;
+          provider?: string;
+        }>;
+        fallbackUsed?: boolean;
         error?: string;
       };
       const first = data.results?.[0];
       if (first) {
-        setFocusPosition({ lat: first.latitude, lng: first.longitude, zoom: 16 });
-        setGeocodeMsg(first.label);
+        setFocusPosition({ lat: first.latitude, lng: first.longitude, zoom: 17 });
+        setGeocodeMsg(`${first.label} (${first.provider ?? "directory"})`);
       } else {
-        setGeocodeMsg(data.error || "No location found.");
+        setGeocodeError(data.error || "No location found. Use building dropdown.");
       }
     } catch {
-      setGeocodeMsg("Geocoding unavailable. Showing campus buildings.");
+      setGeocodeError("External geocoding unavailable. Showing local campus buildings.");
     }
   }
 
   function handleFitCampus() {
+    setBuildingId("");
+    setGeocodeError(null);
     setFocusPosition({
       lat: campusDefaults.lat,
       lng: campusDefaults.lng,
@@ -174,10 +203,10 @@ export function CampusMapPageClient({
         </div>
       )}
 
-      {/* Search & Filter Toolbar */}
+      {/* Search, Building Autocomplete & Filter Toolbar */}
       <Card className="p-4">
         <form onSubmit={handleLocationSearch} className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-5">
+          <div className="relative md:col-span-4">
             <Search
               className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--text-secondary)]"
               aria-hidden="true"
@@ -188,10 +217,58 @@ export function CampusMapPageClient({
               placeholder={t("mapPage.searchLocation")}
               aria-label={t("mapPage.searchLocation")}
               className="pl-10"
+              autoComplete="off"
             />
+            {autocompleteMatches.length > 0 &&
+              autocompleteMatches[0].building_name !== searchQuery && (
+                <ul
+                  role="listbox"
+                  aria-label="Campus building suggestions"
+                  className="absolute left-0 right-0 top-12 z-30 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg"
+                >
+                  {autocompleteMatches.map((b) => (
+                    <li key={b.id}>
+                      <button
+                        type="button"
+                        onClick={() => selectBuildingFromDirectory(b)}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-[var(--text)] hover:bg-[var(--surface-muted)]"
+                      >
+                        <span>{b.building_name}</span>
+                        {b.building_code && (
+                          <span className="font-mono text-[11px] text-[var(--primary)]">
+                            {b.building_code}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
           </div>
 
           <div className="md:col-span-3">
+            <Select
+              aria-label={t("explore.allBuildings")}
+              value={buildingId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setBuildingId(id);
+                const found = locations.find((b) => b.id === id);
+                if (found) {
+                  setFocusPosition({ lat: found.latitude, lng: found.longitude, zoom: 18 });
+                }
+              }}
+            >
+              <option value="">{t("explore.allBuildings")}</option>
+              {locations.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.building_name}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="md:col-span-2">
             <Select
               aria-label={t("explore.allCategories")}
               value={categoryId}
@@ -231,12 +308,22 @@ export function CampusMapPageClient({
             </Select>
           </div>
 
-          <div className="md:col-span-2">
-            <Button type="submit" className="w-full">
+          <div className="md:col-span-1">
+            <Button type="submit" className="w-full px-2">
               {t("mapPage.searchBtn")}
             </Button>
           </div>
         </form>
+
+        {geocodeError && (
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--text)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+            <span>{geocodeError}</span>
+          </div>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
           <span>{t("mapPage.privacyNote")}</span>
@@ -253,10 +340,7 @@ export function CampusMapPageClient({
           heightClass="h-[520px]"
         />
       ) : filteredIssues.length === 0 ? (
-        <EmptyState
-          title={t("explore.emptyTitle")}
-          description={t("explore.emptyDesc")}
-        />
+        <EmptyState title={t("explore.emptyTitle")} description={t("explore.emptyDesc")} />
       ) : (
         <div className="space-y-3">
           {filteredIssues.map((issue) => (

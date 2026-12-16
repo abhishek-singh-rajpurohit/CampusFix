@@ -61,7 +61,7 @@ test.describe("CampusFix Core UI, i18n, Accessibility & Responsiveness", () => {
   test("Multipage navigation works cleanly across public routes and 404", async ({
     page,
   }) => {
-    for (const path of ["/explore", "/map", "/analytics", "/about", "/help", "/contact", "/privacy", "/login", "/register"]) {
+    for (const path of ["/analytics", "/about", "/help", "/contact", "/privacy", "/login", "/register"]) {
       const res = await page.goto(path);
       expect(res?.status()).toBe(200);
     }
@@ -69,5 +69,14 @@ test.describe("CampusFix Core UI, i18n, Accessibility & Responsiveness", () => {
     const notFoundRes = await page.goto("/non-existent-campus-page");
     expect(notFoundRes?.status()).toBe(404);
     await expect(page.locator("h1")).toContainText("Page Not Found");
+  });
+
+  test("Landing page hides real campus issue feed from unauthenticated public visitors", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByText(/Campus reports are private to verified institution members/i)
+    ).toBeVisible();
   });
 });

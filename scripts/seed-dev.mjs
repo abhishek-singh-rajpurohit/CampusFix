@@ -1,10 +1,15 @@
 /**
  * Development Demo Seed Script for CampusFix
  * Usage: node --env-file=.env.local scripts/seed-dev.mjs
- * Creates fictional demo users (Student, Staff, Admin), 8 buildings, 6 departments,
- * 11 categories, and 36 sample infrastructure reports with votes, comments, and audit history.
+ *
+ * Security:
+ * - Refuses to run in production unless --force-demo is explicitly passed.
+ * - Never embeds passwords in source code: reads SEED_*_PASSWORD from env
+ *   or generates random one-time temporary passwords and prints them locally.
  */
 
+import crypto from "node:crypto";
+import zlib from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -28,29 +33,78 @@ const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
 
 const INSTITUTION_ID = "11111111-1111-1111-1111-111111111111";
 
+function generateTempPassword() {
+  return `Cf-${crypto.randomBytes(9).toString("base64url")}9!`;
+}
+
+function createSolidPng(r, g, b) {
+  const width = 64;
+  const height = 48;
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * (width * 4 + 1);
+    raw[rowStart] = 0;
+    for (let x = 0; x < width; x++) {
+      const px = rowStart + 1 + x * 4;
+      raw[px] = r;
+      raw[px + 1] = g;
+      raw[px + 2] = b;
+      raw[px + 3] = 255;
+    }
+  }
+  const crc32 = (buf) => {
+    let c = 0xffffffff;
+    for (const byte of buf) {
+      c ^= byte;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const t = Buffer.from(type, "ascii");
+    const crcBuf = Buffer.alloc(4);
+    crcBuf.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
+    return Buffer.concat([len, t, data, crcBuf]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  const idat = zlib.deflateSync(raw);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", idat),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
 const DEMO_USERS = [
   {
     email: "aarav.student@campusfix.demo",
-    password: "CampusUser@2026",
+    password: process.env.SEED_STUDENT_PASSWORD || generateTempPassword(),
     full_name: "Aarav Sharma (Demo Student)",
     role: "student",
   },
   {
     email: "priya.student@campusfix.demo",
-    password: "CampusUser@2026",
+    password: process.env.SEED_STUDENT_PASSWORD || generateTempPassword(),
     full_name: "Priya Verma (Demo Student)",
     role: "student",
   },
   {
     email: "ramesh.staff@campusfix.demo",
-    password: "CampusStaff@2026",
-    full_name: "Ramesh Kumar (Maintenance Staff)",
+    password: process.env.SEED_STAFF_PASSWORD || generateTempPassword(),
+    full_name: "Ramesh Kumar (Demo Staff)",
     role: "staff",
   },
   {
     email: "anita.admin@campusfix.demo",
-    password: "CampusAdmin@2026",
-    full_name: "Dr. Anita Deshmukh (Campus Admin)",
+    password: process.env.SEED_ADMIN_PASSWORD || generateTempPassword(),
+    full_name: "Dr. Anita Deshmukh (Demo Admin)",
     role: "admin",
   },
 ];
@@ -69,6 +123,8 @@ async function ensureUser(u) {
     });
     if (error) throw error;
     userId = data.user.id;
+  } else {
+    await supabase.auth.admin.updateUserById(userId, { password: u.password });
   }
 
   await supabase.from("profiles").upsert({
@@ -104,16 +160,23 @@ const SAMPLE_ISSUES = [
 
 async function run() {
   console.log("Seeding CampusFix demo environment...");
-  const existingIssues = await supabase.from("issues").select("id", { count: "exact", head: true });
-  if ((existingIssues.count ?? 0) >= 12) {
-    console.log("Demo issues already exist. Skipping duplicate seed insertion.");
-    return;
-  }
-
   const userIds = [];
   for (const u of DEMO_USERS) {
     const id = await ensureUser(u);
     userIds.push({ ...u, id });
+  }
+
+  console.log("\nTemporary Demo Credentials (local development only — do not commit):");
+  for (const u of userIds) {
+    console.log(`  [${u.role.toUpperCase()}] ${u.email} / ${u.password}`);
+  }
+
+  const existingIssues = await supabase
+    .from("issues")
+    .select("id", { count: "exact", head: true });
+  if ((existingIssues.count ?? 0) >= 12) {
+    console.log("\nDemo issues already exist. Skipping duplicate seed insertion.");
+    return;
   }
 
   const student1 = userIds[0].id;
@@ -121,13 +184,31 @@ async function run() {
   const staffId = userIds[2].id;
   const adminId = userIds[3].id;
 
-  const { data: locations } = await supabase.from("locations").select("id, latitude, longitude");
+  // Upload sample report & resolution placeholder evidence images to Storage
+  const beforePath = `${student1}/demo-before.png`;
+  const afterPath = `${staffId}/demo-after.png`;
+  await supabase.storage
+    .from("issue-evidence")
+    .upload(beforePath, createSolidPng(180, 83, 9), {
+      contentType: "image/png",
+      upsert: true,
+    });
+  await supabase.storage
+    .from("issue-evidence")
+    .upload(afterPath, createSolidPng(4, 120, 87), {
+      contentType: "image/png",
+      upsert: true,
+    });
+
+  const { data: locations } = await supabase
+    .from("locations")
+    .select("id, latitude, longitude");
   const locMap = new Map((locations ?? []).map((l) => [l.id, l]));
 
-  // Generate 36 realistic issues by cycling templates with unique room/day offsets
   for (let idx = 0; idx < 36; idx++) {
     const tpl = SAMPLE_ISSUES[idx % SAMPLE_ISSUES.length];
-    const [baseTitle, desc, catId, deptId, locId, floor, room, landmark, priority, status] = tpl;
+    const [baseTitle, desc, catId, deptId, locId, floor, room, landmark, priority, status] =
+      tpl;
     const loc = locMap.get(locId);
     const createdDaysAgo = Math.max(0, 35 - idx);
     const createdAt = new Date(Date.now() - createdDaysAgo * 86400000).toISOString();
@@ -135,12 +216,15 @@ async function run() {
       status === "resolved"
         ? new Date(Date.now() - Math.max(0, createdDaysAgo - 2) * 86400000).toISOString()
         : null;
-    const dueDate = new Date(Date.now() + (idx % 5 === 0 ? -1 : 3) * 86400000).toISOString();
+    const dueDate = new Date(
+      Date.now() + (idx % 5 === 0 ? -1 : 3) * 86400000
+    ).toISOString();
 
-    const suffix = idx >= SAMPLE_ISSUES.length ? ` (Block Unit #${idx + 1})` : "";
+    const suffix = idx >= SAMPLE_ISSUES.length ? ` (Unit #${idx + 1})` : "";
     const { data: inserted, error } = await supabase
       .from("issues")
       .insert({
+        reference_number: "",
         reporter_id: idx % 2 === 0 ? student1 : student2,
         institution_id: INSTITUTION_ID,
         title: `${baseTitle}${suffix}`,
@@ -178,7 +262,21 @@ async function run() {
       created_at: createdAt,
     });
 
-    if (status === "assigned" || status === "in_progress" || status === "awaiting_verification" || status === "resolved") {
+    if (idx < 6) {
+      await supabase.from("issue_images").insert({
+        issue_id: issueId,
+        storage_path: beforePath,
+        image_type: "report",
+        uploaded_by: student1,
+      });
+    }
+
+    if (
+      status === "assigned" ||
+      status === "in_progress" ||
+      status === "awaiting_verification" ||
+      status === "resolved"
+    ) {
       await supabase.from("issue_assignments").insert({
         issue_id: issueId,
         assigned_to: staffId,
@@ -196,10 +294,18 @@ async function run() {
       });
     }
 
-    // Add realistic upvotes
-    await supabase.from("issue_votes").insert({ issue_id: issueId, user_id: student1 }).then(() => {});
+    if (status === "resolved" || status === "awaiting_verification") {
+      await supabase.from("issue_images").insert({
+        issue_id: issueId,
+        storage_path: afterPath,
+        image_type: "resolution",
+        uploaded_by: staffId,
+      });
+    }
+
+    await supabase.from("issue_votes").insert({ issue_id: issueId, user_id: student1 });
     if (idx % 2 === 0) {
-      await supabase.from("issue_votes").insert({ issue_id: issueId, user_id: student2 }).then(() => {});
+      await supabase.from("issue_votes").insert({ issue_id: issueId, user_id: student2 });
     }
 
     if (idx < 8) {
@@ -223,7 +329,7 @@ async function run() {
     }
   }
 
-  console.log("Demo seed completed successfully (4 demo accounts, 36 sample issues).");
+  console.log("\nDemo seed completed successfully (4 demo accounts, 36 sample issues).");
 }
 
 run().catch((err) => {
