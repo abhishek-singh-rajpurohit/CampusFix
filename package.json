@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "seed:dev": "node --env-file=.env.local scripts/seed-dev.mjs"
+    "seed:dev": "node --env-file=.env.local scripts/seed-dev.mjs",
+    "demo:prepare": "node --env-file=.env.local scripts/prepare-demo.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",

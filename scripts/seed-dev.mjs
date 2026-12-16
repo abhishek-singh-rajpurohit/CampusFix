@@ -85,34 +85,40 @@ function createSolidPng(r, g, b) {
   ]);
 }
 
+const IT_DEPT_ID = "22222222-2222-2222-2222-222222222203";
+
 const DEMO_USERS = [
   {
     key: "studentA",
-    email: "aarav.student@campusfix.demo",
+    email: "aarav.sharma@campusfix.demo",
     password: process.env.SEED_STUDENT_PASSWORD || generateTempPassword(),
-    full_name: "Aarav Sharma (Demo Student)",
+    full_name: "Aarav Sharma",
     role: "student",
+    department_id: null,
   },
   {
     key: "studentB",
-    email: "priya.student@campusfix.demo",
+    email: "ananya.mehta@campusfix.demo",
     password: process.env.SEED_STUDENT_PASSWORD || generateTempPassword(),
-    full_name: "Priya Verma (Demo Student)",
+    full_name: "Ananya Mehta",
     role: "student",
+    department_id: null,
   },
   {
     key: "staff",
-    email: "ramesh.staff@campusfix.demo",
+    email: "it.staff@campusfix.demo",
     password: process.env.SEED_STAFF_PASSWORD || generateTempPassword(),
-    full_name: "Ramesh Kumar (Demo Staff)",
+    full_name: "IT Maintenance Officer",
     role: "staff",
+    department_id: IT_DEPT_ID,
   },
   {
     key: "admin",
-    email: "anita.admin@campusfix.demo",
+    email: "admin@campusfix.demo",
     password: process.env.SEED_ADMIN_PASSWORD || generateTempPassword(),
-    full_name: "Dr. Anita Deshmukh (Demo Admin)",
+    full_name: "Campus Administrator",
     role: "admin",
+    department_id: null,
   },
 ];
 
@@ -131,15 +137,28 @@ async function ensureUser(u) {
     if (error) throw error;
     userId = data.user.id;
   } else {
-    await supabase.auth.admin.updateUserById(userId, { password: u.password });
+    await supabase.auth.admin.updateUserById(userId, {
+      password: u.password,
+      user_metadata: { full_name: u.full_name },
+    });
   }
 
   await supabase.from("profiles").upsert({
     id: userId,
     full_name: u.full_name,
     institution_id: INSTITUTION_ID,
+    department_id: u.department_id ?? null,
     preferred_language: "en",
   });
+
+  // Set verified membership if migration 002 is applied; ignore cleanly otherwise
+  const { error: membershipErr } = await supabase
+    .from("profiles")
+    .update({ membership_status: "verified" })
+    .eq("id", userId);
+  if (membershipErr && !membershipErr.message.includes("membership_status")) {
+    console.warn("Note updating membership_status:", membershipErr.message);
+  }
 
   await supabase.from("user_roles").upsert({
     user_id: userId,
@@ -150,9 +169,11 @@ async function ensureUser(u) {
   return userId;
 }
 
-// 12 base templates across all 8 statuses, 8 campus buildings, and 6 departments
+// 12 base templates across all 8 statuses, 8 campus buildings, and 6 departments.
+// Deliberately excludes any Room 204 projector complaint in Academic Block B so
+// judges can report and resolve the live demo scenario from scratch.
 const SAMPLE_ISSUES = [
-  ["Projector not working in Room 204", "The overhead projector flickers and shuts off after 2 minutes during lectures, affecting final-year classes.", "33333333-3333-3333-3333-333333333303", "22222222-2222-2222-2222-222222222203", "44444444-4444-4444-4444-444444444402", "2nd Floor", "Room 204", "Near East Stairs", "high", "in_progress"],
+  ["Smartboard speaker buzz in Lecture Hall 101", "The wall-mounted speakers distort audio above 40% volume during morning lectures.", "33333333-3333-3333-3333-333333333303", "22222222-2222-2222-2222-222222222203", "44444444-4444-4444-4444-444444444401", "1st Floor", "Hall 101", "Near Central Atrium", "medium", "in_progress"],
   ["Water leakage near the library entrance", "Continuous pipe leakage near the main reading room threshold is making the tile floor slippery.", "33333333-3333-3333-3333-333333333302", "22222222-2222-2222-2222-222222222202", "44444444-4444-4444-4444-444444444403", "Ground Floor", "Main Lobby", "Near Issue Counter", "high", "assigned"],
   ["Broken chairs in Seminar Hall", "Six student chairs in rows D and E have detached armrests and loose bolts.", "33333333-3333-3333-3333-333333333304", "22222222-2222-2222-2222-222222222204", "44444444-4444-4444-4444-444444444405", "1st Floor", "Main Hall", "Row D & E", "medium", "under_review"],
   ["Unstable Wi-Fi in Computer Lab 3", "Packet loss above 40% during practical exams; access point keeps disconnecting.", "33333333-3333-3333-3333-333333333303", "22222222-2222-2222-2222-222222222203", "44444444-4444-4444-4444-444444444404", "2nd Floor", "Lab 3", "North Wing", "critical", "in_progress"],
@@ -182,7 +203,9 @@ async function run() {
       id: u.id,
       email: u.email,
       password: u.password,
+      full_name: u.full_name,
       role: u.role,
+      department_id: u.department_id,
     };
   }
   fs.writeFileSync(credFile, JSON.stringify(credPayload, null, 2), { mode: 0o600 });
