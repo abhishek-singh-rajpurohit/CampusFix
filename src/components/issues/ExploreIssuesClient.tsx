@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { LayoutGrid, List, PlusCircle, Search, X } from "lucide-react";
 import { IssueCard } from "@/components/issues/IssueCard";
+import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import {
   Button,
   Card,
@@ -15,6 +16,8 @@ import {
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
+import { useCampusRealtime } from "@/hooks/useCampusRealtime";
+import { fetchWithRetry } from "@/lib/utils/fetchWithRetry";
 import { cn } from "@/lib/utils/cn";
 import type { CampusLocation, Category, IssueSummary } from "@/types/campusfix";
 
@@ -64,7 +67,7 @@ export function ExploreIssuesClient({
         if (status) params.set("status", status);
         if (priority) params.set("priority", priority);
 
-        const res = await fetch(`/api/issues?${params.toString()}`);
+        const res = await fetchWithRetry(`/api/issues?${params.toString()}`);
         const data = (await res.json()) as {
           issues?: IssueSummary[];
           total?: number;
@@ -79,6 +82,13 @@ export function ExploreIssuesClient({
     },
     [search, categoryId, locationId, status, priority, sort, pushToast, t]
   );
+
+  const realtimeStatus = useCampusRealtime({
+    tables: ["issues"],
+    onChange: () => {
+      fetchIssues(page);
+    },
+  });
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -137,12 +147,15 @@ export function ExploreIssuesClient({
           <h1 className="text-3xl font-extrabold text-[var(--text)]">{t("explore.title")}</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("explore.subtitle")}</p>
         </div>
-        <Link href="/report">
-          <Button variant="primary">
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            <span>{t("nav.reportIssue")}</span>
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <RealtimeBadge status={realtimeStatus} />
+          <Link href="/report">
+            <Button variant="primary">
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              <span>{t("nav.reportIssue")}</span>
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Filters & Search Toolbar */}

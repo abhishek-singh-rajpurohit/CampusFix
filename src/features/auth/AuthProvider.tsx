@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { clearAllUserDrafts } from "@/hooks/useIssueDraft";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Profile, UserRole } from "@/types/campusfix";
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadUserDetails]);
 
   const signOut = useCallback(async () => {
+    clearAllUserDrafts();
     const supabase = createBrowserSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut();

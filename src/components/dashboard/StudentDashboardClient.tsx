@@ -2,17 +2,21 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  Activity,
   CheckCircle2,
   Clock,
   FileText,
   PlusCircle,
   ThumbsUp,
 } from "lucide-react";
+import { CampusHealthScoreCard } from "@/components/analytics/CampusHealthScoreCard";
 import { IssueCard } from "@/components/issues/IssueCard";
+import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import { Button, Card, EmptyState } from "@/components/ui/primitives";
+import { useToast } from "@/components/ui/ToastProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
+import { useCampusRealtime } from "@/hooks/useCampusRealtime";
 import type { CampusHealthScore, IssueSummary } from "@/types/campusfix";
 
 export function StudentDashboardClient({
@@ -34,6 +38,17 @@ export function StudentDashboardClient({
   healthScore: CampusHealthScore;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { pushToast } = useToast();
+  const realtimeStatus = useCampusRealtime({
+    tables: ["issues", "notifications"],
+    onChange: ({ table }) => {
+      if (table === "notifications") {
+        pushToast("New campus update received.", "info");
+      }
+      router.refresh();
+    },
+  });
 
   const kpis = [
     { label: t("dashboard.totalReports"), value: stats.total, icon: FileText },
@@ -53,12 +68,15 @@ export function StudentDashboardClient({
             {t("dashboard.subtitle")}
           </p>
         </div>
-        <Link href="/report">
-          <Button variant="primary" size="lg">
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            <span>{t("dashboard.reportCta")}</span>
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <RealtimeBadge status={realtimeStatus} />
+          <Link href="/report">
+            <Button variant="primary" size="lg">
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              <span>{t("dashboard.reportCta")}</span>
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* KPIs */}
@@ -82,36 +100,7 @@ export function StudentDashboardClient({
       </div>
 
       {/* Campus Health Score (Transparent & Explainable) */}
-      <Card className="p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary)]">
-              <Activity className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[var(--text)]">
-                {t("dashboard.healthScoreTitle")}
-              </h2>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                Formula: 40% Resolution Rate + 30% On-Time + 20% Satisfaction + 10% First-Time Fix
-              </p>
-            </div>
-          </div>
-
-          <div className="text-right">
-            {healthScore.status === "ready" && healthScore.score !== null ? (
-              <p className="text-3xl font-extrabold text-[var(--primary)]">
-                {healthScore.score}
-                <span className="text-sm font-medium text-[var(--text-secondary)]"> / 100</span>
-              </p>
-            ) : (
-              <p className="rounded-lg bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                {t("dashboard.insufficientData")}
-              </p>
-            )}
-          </div>
-        </div>
-      </Card>
+      <CampusHealthScoreCard healthScore={healthScore} />
 
       {/* My Reports */}
       <section className="space-y-4">

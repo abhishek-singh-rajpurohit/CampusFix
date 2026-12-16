@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import { Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { useTranslation } from "@/features/i18n/I18nProvider";
+import { useCampusRealtime } from "@/hooks/useCampusRealtime";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime } from "@/lib/utils/format";
 import type { NotificationItem } from "@/types/campusfix";
@@ -15,7 +17,7 @@ export default function NotificationsPage() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadNotifications = useCallback(() => {
     fetch("/api/notifications")
       .then((res) => res.json())
       .then((data: { notifications?: NotificationItem[] }) => {
@@ -23,6 +25,15 @@ export default function NotificationsPage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
+  const realtimeStatus = useCampusRealtime({
+    tables: ["notifications"],
+    onChange: loadNotifications,
+  });
 
   async function markAllRead() {
     await fetch("/api/notifications", {
@@ -52,9 +63,12 @@ export default function NotificationsPage() {
     <DashboardShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
-            {t("nav.notifications")}
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
+              {t("nav.notifications")}
+            </h1>
+            <RealtimeBadge status={realtimeStatus} />
+          </div>
           {items.some((i) => !i.is_read) && (
             <Button variant="outline" size="sm" onClick={markAllRead}>
               <CheckCheck className="h-4 w-4" aria-hidden="true" />

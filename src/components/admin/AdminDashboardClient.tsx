@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, Plus, Search, ShieldCheck } from "lucide-react";
+import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import {
   Button,
   Card,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
+import { useCampusRealtime } from "@/hooks/useCampusRealtime";
 import type {
   CampusLocation,
   Category,
@@ -45,7 +47,21 @@ export function AdminDashboardClient({
   const { pushToast } = useToast();
   const router = useRouter();
 
-  const [issues, setIssues] = useState<IssueSummary[]>(initialIssues);
+  const [localEdits, setLocalEdits] = useState<Record<string, Partial<IssueSummary>>>({});
+  const issues = useMemo(
+    () => initialIssues.map((i) => ({ ...i, ...(localEdits[i.id] ?? {}) })),
+    [initialIssues, localEdits]
+  );
+  const realtimeStatus = useCampusRealtime({
+    tables: ["issues", "issue_assignments", "issue_history"],
+    onChange: ({ table, eventType }) => {
+      if (table === "issues" && eventType === "INSERT") {
+        pushToast("New campus report submitted.", "info");
+      }
+      setLocalEdits({});
+      router.refresh();
+    },
+  });
   const [locations, setLocations] = useState<CampusLocation[]>(initialLocations);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
 
@@ -145,20 +161,16 @@ export function AdminDashboardClient({
       const deptName =
         departments.find((d) => d.id === editDeptId)?.name ?? editingIssue.department_name;
 
-      setIssues((prev) =>
-        prev.map((item) =>
-          item.id === editingIssue.id
-            ? {
-                ...item,
-                status: data.status ?? editStatus,
-                priority: editPriority,
-                department_id: editDeptId || null,
-                department_name: deptName,
-                due_date: editDueDate ? new Date(editDueDate).toISOString() : null,
-              }
-            : item
-        )
-      );
+      setLocalEdits((prev) => ({
+        ...prev,
+        [editingIssue.id]: {
+          status: data.status ?? editStatus,
+          priority: editPriority,
+          department_id: editDeptId || null,
+          department_name: deptName,
+          due_date: editDueDate ? new Date(editDueDate).toISOString() : null,
+        },
+      }));
 
       setEditingIssue(null);
       pushToast(`Updated ${editingIssue.reference_number}`, "success");
@@ -225,12 +237,15 @@ export function AdminDashboardClient({
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("admin.subtitle")}</p>
         </div>
 
-        <a href="/api/admin/export">
-          <Button variant="outline">
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{t("admin.exportCsv")}</span>
-          </Button>
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <RealtimeBadge status={realtimeStatus} />
+          <a href="/api/admin/export">
+            <Button variant="outline">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{t("admin.exportCsv")}</span>
+            </Button>
+          </a>
+        </div>
       </div>
 
       {/* KPIs */}

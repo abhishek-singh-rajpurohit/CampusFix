@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, MapPin, Upload, Wrench } from "lucide-react";
+import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import {
   Button,
   Card,
@@ -16,6 +17,7 @@ import {
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
+import { useCampusRealtime } from "@/hooks/useCampusRealtime";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
   compressImageForUpload,
@@ -37,7 +39,21 @@ export function StaffDashboardClient({
   const { pushToast } = useToast();
   const router = useRouter();
 
-  const [issues, setIssues] = useState<IssueSummary[]>(initialIssues);
+  const [localEdits, setLocalEdits] = useState<Record<string, Partial<IssueSummary>>>({});
+  const issues = useMemo(
+    () => initialIssues.map((i) => ({ ...i, ...(localEdits[i.id] ?? {}) })),
+    [initialIssues, localEdits]
+  );
+  const realtimeStatus = useCampusRealtime({
+    tables: ["issues", "issue_assignments"],
+    onChange: ({ table, eventType }) => {
+      if (table === "issue_assignments" && eventType === "INSERT") {
+        pushToast("New maintenance assignment received.", "info");
+      }
+      setLocalEdits({});
+      router.refresh();
+    },
+  });
   const [urgencyFilter, setUrgencyFilter] = useState("");
   const [tab, setTab] = useState<"active" | "completed">("active");
 
@@ -107,9 +123,10 @@ export function StaffDashboardClient({
         return;
       }
 
-      setIssues((prev) =>
-        prev.map((i) => (i.id === issue.id ? { ...i, status: nextStatus } : i))
-      );
+      setLocalEdits((prev) => ({
+        ...prev,
+        [issue.id]: { status: nextStatus },
+      }));
       setSelectedIssue(null);
       setNote("");
       setCompletionFile(null);
@@ -124,12 +141,15 @@ export function StaffDashboardClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
-          <Wrench className="h-7 w-7 text-[var(--primary)]" aria-hidden="true" />
-          <span>{t("staff.title")}</span>
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("staff.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
+            <Wrench className="h-7 w-7 text-[var(--primary)]" aria-hidden="true" />
+            <span>{t("staff.title")}</span>
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("staff.subtitle")}</p>
+        </div>
+        <RealtimeBadge status={realtimeStatus} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,6 +8,7 @@ import {
   Camera,
   CheckCircle2,
   MapPin,
+  RotateCcw,
   Search,
   Sparkles,
   ThumbsUp,
@@ -28,9 +29,11 @@ import { useAccessibility } from "@/features/accessibility/AccessibilityProvider
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
 import { suggestIssueClassification } from "@/features/issues/lifecycle";
+import { useIssueDraft } from "@/hooks/useIssueDraft";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getCampusDefaults } from "@/lib/supabase/config";
 import { cn } from "@/lib/utils/cn";
+import { fetchWithRetry } from "@/lib/utils/fetchWithRetry";
 import {
   compressImageForUpload,
   validateImageFile,
@@ -96,11 +99,54 @@ export function ReportIssueWizard({
   const [hideIdentity, setHideIdentity] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [stepError, setStepError] = useState<string | null>(null);
   const [createdIssue, setCreatedIssue] = useState<{
     id: string;
     reference_number: string;
   } | null>(null);
+  const [draftDismissed, setDraftDismissed] = useState(false);
+
+  const { loadedDraft, saveDraft, clearDraft } = useIssueDraft(user?.id);
+
+  function persistDraftSnapshot(overrides?: Partial<{
+    title: string;
+    categoryId: string;
+    description: string;
+    priority: IssuePriority;
+    locationId: string;
+    floor: string;
+    roomNumber: string;
+    landmark: string;
+    hideIdentity: boolean;
+  }>) {
+    saveDraft({
+      title: overrides?.title ?? title,
+      categoryId: overrides?.categoryId ?? categoryId,
+      description: overrides?.description ?? description,
+      priority: overrides?.priority ?? priority,
+      locationId: overrides?.locationId ?? locationId,
+      floor: overrides?.floor ?? floor,
+      roomNumber: overrides?.roomNumber ?? roomNumber,
+      landmark: overrides?.landmark ?? landmark,
+      hideIdentity: overrides?.hideIdentity ?? hideIdentity,
+    });
+  }
+
+  function applySavedDraft() {
+    if (!loadedDraft) return;
+    setTitle(loadedDraft.title);
+    setCategoryId(loadedDraft.categoryId);
+    setDescription(loadedDraft.description);
+    setPriority(loadedDraft.priority);
+    setLocationId(loadedDraft.locationId);
+    setFloor(loadedDraft.floor);
+    setRoomNumber(loadedDraft.roomNumber);
+    setLandmark(loadedDraft.landmark);
+    setHideIdentity(loadedDraft.hideIdentity);
+    setDraftDismissed(true);
+    pushToast("Saved draft restored.", "info");
+  }
 
   const suggestion = useMemo(
     () => suggestIssueClassification(title, description),
@@ -257,12 +303,14 @@ export function ReportIssueWizard({
   }
 
   async function handleFinalSubmit() {
+    if (submitLockRef.current || submitting) return;
     setStepError(null);
     if (!user) {
       setStepError("Please sign in to submit a report.");
       return;
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
     try {
       const supabase = createBrowserSupabaseClient();
@@ -284,7 +332,7 @@ export function ReportIssueWizard({
         }
       }
 
-      const res = await fetch("/api/issues", {
+      const res = await fetchWithRetry("/api/issues", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -313,6 +361,7 @@ export function ReportIssueWizard({
         throw new Error(data.error || "Failed to submit report");
       }
 
+      clearDraft();
       setCreatedIssue({
         id: data.id || "",
         reference_number: data.reference_number,
@@ -321,6 +370,7 @@ export function ReportIssueWizard({
     } catch (err) {
       setStepError(err instanceof Error ? err.message : t("common.errorGeneric"));
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   }
@@ -377,6 +427,31 @@ export function ReportIssueWizard({
         </div>
       )}
 
+      {loadedDraft && !draftDismissed && !title && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--surface-muted)] p-3.5 text-xs">
+          <span>
+            Unsaved report draft found for your account:{" "}
+            <strong>{loadedDraft.title || "Untitled draft"}</strong>
+          </span>
+          <div className="flex gap-2">
+            <Button size="sm" variant="primary" onClick={applySavedDraft}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Restore Draft</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                clearDraft();
+                setDraftDismissed(true);
+              }}
+            >
+              Discard
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Stepper */}
       <nav aria-label="Report progress">
         <ol className="grid grid-cols-5 gap-2">
@@ -428,7 +503,10 @@ export function ReportIssueWizard({
               <Input
                 id="issue-title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  persistDraftSnapshot({ title: e.target.value });
+                }}
                 placeholder={t("report.issueTitlePlaceholder")}
               />
             </div>
@@ -440,7 +518,10 @@ export function ReportIssueWizard({
               <Textarea
                 id="issue-desc"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  persistDraftSnapshot({ description: e.target.value });
+                }}
                 placeholder={t("report.descriptionPlaceholder")}
               />
             </div>

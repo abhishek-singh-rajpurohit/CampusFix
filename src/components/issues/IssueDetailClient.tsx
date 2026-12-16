@@ -15,6 +15,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { IssueCard } from "@/components/issues/IssueCard";
+import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import {
   Button,
   Card,
@@ -26,6 +27,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useAccessibility } from "@/features/accessibility/AccessibilityProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
+import { useCampusRealtime } from "@/hooks/useCampusRealtime";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime } from "@/lib/utils/format";
 import type {
@@ -56,7 +58,16 @@ export function IssueDetailClient({
 
   const [voteCount, setVoteCount] = useState(issue.vote_count);
   const [hasVoted, setHasVoted] = useState(Boolean(issue.has_voted));
-  const [comments, setComments] = useState<IssueComment[]>(initialComments);
+  const [localComments, setLocalComments] = useState<IssueComment[]>([]);
+  const comments = [...initialComments, ...localComments.filter((lc) => !initialComments.some((ic) => ic.id === lc.id))];
+
+  const realtimeStatus = useCampusRealtime({
+    tables: ["issues", "issue_history", "comments"],
+    onChange: () => {
+      setLocalComments([]);
+      router.refresh();
+    },
+  });
   const [commentText, setCommentText] = useState("");
   const [postingComment, setPostingComment] = useState(false);
 
@@ -113,7 +124,7 @@ export function IssueDetailClient({
         pushToast(data.error || t("common.errorGeneric"), "error");
         return;
       }
-      setComments((prev) => [...prev, data.comment as IssueComment]);
+      setLocalComments((prev) => [...prev, data.comment as IssueComment]);
       setCommentText("");
     } finally {
       setPostingComment(false);
@@ -158,10 +169,13 @@ export function IssueDetailClient({
           <span>{t("issueDetail.backToExplore")}</span>
         </Link>
 
-        <Button variant="outline" size="sm" onClick={handleCopyLink}>
-          <Share2 className="h-4 w-4" aria-hidden="true" />
-          <span>{t("issueDetail.shareLink")}</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <RealtimeBadge status={realtimeStatus} />
+          <Button variant="outline" size="sm" onClick={handleCopyLink}>
+            <Share2 className="h-4 w-4" aria-hidden="true" />
+            <span>{t("issueDetail.shareLink")}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Reporter Verification Banner */}
