@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Plus, Search, ShieldCheck } from "lucide-react";
+import { Download, Eye, Plus, Search, ShieldCheck } from "lucide-react";
 import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import {
   Button,
@@ -16,6 +16,7 @@ import {
 import { useToast } from "@/components/ui/ToastProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
 import { useCampusRealtime } from "@/hooks/useCampusRealtime";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils/format";
 import type {
   CampusLocation,
   Category,
@@ -62,7 +63,7 @@ export function AdminDashboardClient({
     [initialIssues, localEdits]
   );
   const realtimeStatus = useCampusRealtime({
-    tables: ["issues", "issue_assignments", "issue_history"],
+    tables: ["issues", "issue_assignments", "issue_history", "issue_votes"],
     onChange: ({ table, eventType }) => {
       if (table === "issues" && eventType === "INSERT") {
         pushToast("New campus report submitted.", "info");
@@ -143,6 +144,36 @@ export function AdminDashboardClient({
     setEditStaffId("");
     setEditDueDate(issue.due_date ? issue.due_date.slice(0, 10) : "");
     setEditNote("");
+  }
+
+  async function markUnderReview(issue: IssueSummary) {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/issues", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          issueId: issue.id,
+          status: "under_review",
+          priority: issue.priority,
+          departmentId: issue.department_id || null,
+          note: "Report acknowledged and moved to review by Campus Administrator.",
+        }),
+      });
+      const data = (await res.json()) as { status?: IssueStatus; error?: string };
+      if (!res.ok) {
+        pushToast(data.error || t("common.errorGeneric"), "error");
+        return;
+      }
+      setLocalEdits((prev) => ({
+        ...prev,
+        [issue.id]: { status: data.status ?? "under_review" },
+      }));
+      pushToast(`${issue.reference_number} marked Under Review.`, "success");
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function saveAssignment() {
@@ -364,10 +395,28 @@ export function AdminDashboardClient({
                   <Link href={`/issues/${issue.reference_number}`} className="hover:underline">
                     {issue.reference_number}
                   </Link>
+                  <p className="mt-0.5 font-sans text-[11px] font-normal text-[var(--text-secondary)]">
+                    {formatRelativeTime(issue.created_at, locale)}
+                  </p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-[var(--text)]">{issue.title}</p>
-                  <p className="text-xs text-[var(--text-secondary)]">{issue.building_name}</p>
+                  <div className="flex items-start gap-2.5">
+                    {issue.thumbnail_url && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={issue.thumbnail_url}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border)] object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[var(--text)]">{issue.title}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        {[issue.building_name, issue.room_number].filter(Boolean).join(" · ")} ·{" "}
+                        {locale === "hi" ? issue.category_name_hi : issue.category_name_en}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
                   {issue.department_name || t("issueDetail.unassigned")}
@@ -383,9 +432,22 @@ export function AdminDashboardClient({
                 </td>
                 <td className="px-4 py-3 text-xs font-semibold">{issue.vote_count}</td>
                 <td className="px-4 py-3 text-right">
-                  <Button size="sm" variant="outline" onClick={() => openEditor(issue)}>
-                    Manage
-                  </Button>
+                  <div className="inline-flex flex-wrap justify-end gap-1.5">
+                    {issue.status === "submitted" && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={saving}
+                        onClick={() => markUnderReview(issue)}
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Review</span>
+                      </Button>
+                    )}
+                    <Button size="sm" variant="outline" onClick={() => openEditor(issue)}>
+                      Manage
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -426,13 +488,37 @@ export function AdminDashboardClient({
           aria-label={`Manage ${editingIssue.reference_number}`}
           className="border-2 border-[var(--primary)] p-6"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[var(--text)]">
-              {editingIssue.reference_number} — {editingIssue.title}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text)]">
+                {editingIssue.reference_number} — {editingIssue.title}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {[editingIssue.building_name, editingIssue.floor, editingIssue.room_number]
+                  .filter(Boolean)
+                  .join(" · ")}{" "}
+                · {locale === "hi" ? editingIssue.category_name_hi : editingIssue.category_name_en} ·{" "}
+                {editingIssue.vote_count} {t("explore.supporters")} ·{" "}
+                {formatDateTime(editingIssue.created_at, locale)}
+              </p>
+            </div>
             <Button size="sm" variant="ghost" onClick={() => setEditingIssue(null)}>
               {t("common.close")}
             </Button>
+          </div>
+
+          <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3.5 sm:flex-row sm:items-center">
+            {editingIssue.thumbnail_url && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={editingIssue.thumbnail_url}
+                alt={editingIssue.title}
+                className="h-20 w-28 shrink-0 rounded-lg border border-[var(--border)] object-cover"
+              />
+            )}
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              {editingIssue.description}
+            </p>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

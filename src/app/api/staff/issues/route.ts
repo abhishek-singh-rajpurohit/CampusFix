@@ -100,7 +100,14 @@ export async function POST(request: Request) {
       note: input.note,
     });
 
-    if (input.status === "awaiting_verification") {
+    if (input.status === "in_progress") {
+      await supabase.from("notifications").insert({
+        user_id: issue.reporter_id,
+        issue_id: input.issueId,
+        message_key: "issue_in_progress",
+        message_parameters: { reference_number: issue.reference_number },
+      });
+    } else if (input.status === "awaiting_verification") {
       await supabase.from("notifications").insert({
         user_id: issue.reporter_id,
         issue_id: input.issueId,

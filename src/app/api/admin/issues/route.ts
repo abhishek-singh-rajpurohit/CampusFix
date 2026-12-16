@@ -116,10 +116,25 @@ export async function PATCH(request: Request) {
         assigned_by: auth.userId,
       });
 
+      await supabase.from("notifications").insert([
+        {
+          user_id: input.assignedStaffId,
+          issue_id: input.issueId,
+          message_key: "issue_assigned",
+          message_parameters: { reference_number: current.reference_number },
+        },
+        {
+          user_id: current.reporter_id,
+          issue_id: input.issueId,
+          message_key: "issue_assigned_reporter",
+          message_parameters: { reference_number: current.reference_number },
+        },
+      ]);
+    } else if (nextStatus === "under_review" && prevStatus !== "under_review") {
       await supabase.from("notifications").insert({
-        user_id: input.assignedStaffId,
+        user_id: current.reporter_id,
         issue_id: input.issueId,
-        message_key: "issue_assigned",
+        message_key: "issue_under_review",
         message_parameters: { reference_number: current.reference_number },
       });
     }

@@ -115,6 +115,28 @@ export async function POST(
       );
     }
 
+    if (nextStatus === "reopened") {
+      // Notify assigned maintenance staff and administrators
+      const [{ data: assignments }, { data: admins }] = await Promise.all([
+        supabase.from("issue_assignments").select("assigned_to").eq("issue_id", issueId),
+        supabase.from("user_roles").select("user_id").eq("role", "admin"),
+      ]);
+      const targets = new Set<string>();
+      for (const a of assignments ?? []) targets.add(a.assigned_to);
+      for (const ad of admins ?? []) targets.add(ad.user_id);
+
+      if (targets.size > 0) {
+        await supabase.from("notifications").insert(
+          Array.from(targets).map((uid) => ({
+            user_id: uid,
+            issue_id: issueId,
+            message_key: "issue_reopened",
+            message_parameters: { reference_number: issue.reference_number },
+          }))
+        );
+      }
+    }
+
     return NextResponse.json({ status: nextStatus });
   } catch {
     return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });

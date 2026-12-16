@@ -51,10 +51,22 @@ export default function NotificationsPage() {
       return `New issue ${ref}: ${title}`;
     }
     if (n.message_key === "awaiting_verification") {
-      return `Issue ${ref} has completion evidence ready for your verification.`;
+      return `${ref}: Your reported issue has been addressed. Please verify the resolution.`;
     }
     if (n.message_key === "issue_assigned") {
-      return `Issue ${ref} was assigned to maintenance staff.`;
+      return `Issue ${ref} was assigned to you for maintenance.`;
+    }
+    if (n.message_key === "issue_assigned_reporter") {
+      return `Issue ${ref} has been assigned to a maintenance team.`;
+    }
+    if (n.message_key === "issue_under_review") {
+      return `Issue ${ref} is now under review by campus administration.`;
+    }
+    if (n.message_key === "issue_in_progress") {
+      return `Maintenance work is now in progress on issue ${ref}.`;
+    }
+    if (n.message_key === "issue_reopened") {
+      return `Issue ${ref} was reopened by the reporter and requires follow-up.`;
     }
     return `${n.message_key} ${ref}`.trim();
   }

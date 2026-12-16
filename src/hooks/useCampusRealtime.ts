@@ -9,7 +9,13 @@ export type RealtimeStatus = "live" | "reconnecting" | "offline";
 
 export function useCampusRealtime(options: {
   tables: Array<
-    "issues" | "issue_assignments" | "issue_history" | "comments" | "notifications"
+    | "issues"
+    | "issue_assignments"
+    | "issue_history"
+    | "comments"
+    | "notifications"
+    | "issue_votes"
+    | "issue_images"
   >;
   filter?: string;
   onChange: (payload: { table: string; eventType: string }) => void;

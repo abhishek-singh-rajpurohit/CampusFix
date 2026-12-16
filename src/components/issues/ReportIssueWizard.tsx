@@ -2,11 +2,11 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  Clock,
   MapPin,
   RotateCcw,
   Search,
@@ -34,6 +34,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getCampusDefaults } from "@/lib/supabase/config";
 import { cn } from "@/lib/utils/cn";
 import { fetchWithRetry } from "@/lib/utils/fetchWithRetry";
+import { formatRelativeTime } from "@/lib/utils/format";
 import {
   compressImageForUpload,
   validateImageFile,
@@ -51,7 +52,11 @@ interface SimilarIssueMatch {
   title: string;
   status: IssueStatus;
   building_name: string;
+  floor?: string | null;
+  room_number?: string | null;
+  created_at?: string | null;
   vote_count: number;
+  has_voted?: boolean;
   similarity_score: number;
   match_reason: string;
 }
@@ -73,7 +78,6 @@ export function ReportIssueWizard({
   const { lowDataMode } = useAccessibility();
   const { user, configured } = useAuth();
   const { pushToast } = useToast();
-  const router = useRouter();
   const campusDefaults = getCampusDefaults();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -275,6 +279,7 @@ export function ReportIssueWizard({
             title: title.trim(),
             categoryId: categoryId || null,
             locationId: locationId || null,
+            roomNumber: roomNumber.trim() || null,
           }),
         });
         const data = (await res.json()) as { matches?: SimilarIssueMatch[] };
@@ -293,10 +298,26 @@ export function ReportIssueWizard({
   }
 
   async function supportExistingIssue(match: SimilarIssueMatch) {
+    if (match.has_voted) {
+      pushToast(t("explore.supportedBtn"), "info");
+      return;
+    }
     const res = await fetch(`/api/issues/${match.id}/vote`, { method: "POST" });
     if (res.ok) {
+      const data = (await res.json()) as { voted?: boolean; vote_count?: number };
+      setDuplicates((prev) =>
+        prev.map((item) =>
+          item.id === match.id
+            ? {
+                ...item,
+                has_voted: Boolean(data.voted ?? true),
+                vote_count: data.vote_count ?? item.vote_count + 1,
+              }
+            : item
+        )
+      );
+      clearDraft();
       pushToast(`Supported ${match.reference_number}`, "success");
-      router.push(`/issues/${match.reference_number}`);
     } else {
       pushToast(t("common.errorGeneric"), "error");
     }
@@ -526,30 +547,35 @@ export function ReportIssueWizard({
               />
             </div>
 
-            {suggestedCategory && suggestedCategory.id !== categoryId && (
+            {suggestedCategory && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--surface-muted)] p-3.5 text-xs">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 text-[var(--text)]">
                   <Sparkles className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   <span>
                     {t("report.suggestedHint")}:{" "}
-                    <strong>
+                    <strong className="text-[var(--primary-text)]">
                       {locale === "hi"
                         ? suggestedCategory.name_hi
                         : suggestedCategory.name_en}
                     </strong>{" "}
-                    ({suggestion?.departmentName})
+                    ·{" "}
+                    <span className="font-semibold text-[var(--primary-text)]">
+                      {suggestion?.departmentName}
+                    </span>
                   </span>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setCategoryId(suggestedCategory.id);
-                    if (suggestion) setPriority(suggestion.priority);
-                  }}
-                >
-                  {t("report.applySuggestion")}
-                </Button>
+                {suggestedCategory.id !== categoryId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setCategoryId(suggestedCategory.id);
+                      if (suggestion) setPriority(suggestion.priority);
+                    }}
+                  >
+                    {t("report.applySuggestion")}
+                  </Button>
+                )}
               </div>
             )}
 
@@ -619,10 +645,18 @@ export function ReportIssueWizard({
                 </label>
                 <Input
                   id="loc-floor"
+                  list="floor-presets"
                   value={floor}
                   onChange={(e) => setFloor(e.target.value)}
                   placeholder={t("report.floorPlaceholder")}
                 />
+                <datalist id="floor-presets">
+                  <option value="Ground Floor" />
+                  <option value="First Floor" />
+                  <option value="Second Floor" />
+                  <option value="Third Floor" />
+                  <option value="Fourth Floor" />
+                </datalist>
               </div>
 
               <div>
@@ -767,33 +801,61 @@ export function ReportIssueWizard({
             ) : (
               <div className="space-y-3">
                 {duplicates.map((match) => (
-                  <Card key={match.id} className="p-4">
+                  <Card key={match.id} className="border-[var(--primary)]/30 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-[var(--primary)]">
+                          <span className="font-mono text-xs font-bold text-[var(--primary-text)]">
                             {match.reference_number}
                           </span>
                           <StatusBadge
                             status={match.status}
                             label={t(`statuses.${match.status}`)}
                           />
+                          <span className="rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                            {match.vote_count} {t("explore.supporters")}
+                          </span>
                         </div>
-                        <h3 className="mt-1.5 text-base font-bold text-[var(--text)]">
+                        <h3 className="text-base font-bold text-[var(--text)]">
                           {match.title}
                         </h3>
-                        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                          {match.building_name} · {match.match_reason}
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)]">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+                            {[match.building_name, match.floor, match.room_number]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                          {match.created_at && (
+                            <span className="inline-flex items-center gap-1">
+                              · <Clock className="h-3 w-3" aria-hidden="true" />
+                              {formatRelativeTime(match.created_at, locale)}
+                            </span>
+                          )}
                         </p>
+                        <p className="text-xs text-[var(--text-secondary)]">{match.match_reason}</p>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => supportExistingIssue(match)}
-                      >
-                        <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{t("report.supportExisting")}</span>
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant={match.has_voted ? "primary" : "outline"}
+                          disabled={Boolean(match.has_voted)}
+                          onClick={() => supportExistingIssue(match)}
+                        >
+                          <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {match.has_voted
+                              ? `${t("explore.supportedBtn")} (${match.vote_count})`
+                              : `${t("explore.affectedBtn")} (${match.vote_count})`}
+                          </span>
+                        </Button>
+                        <Link
+                          href={`/issues/${match.reference_number}`}
+                          className="inline-flex h-9 items-center rounded-xl border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-muted)]"
+                        >
+                          {t("report.trackIssueBtn")}
+                        </Link>
+                      </div>
                     </div>
                   </Card>
                 ))}

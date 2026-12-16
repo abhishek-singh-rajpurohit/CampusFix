@@ -3,12 +3,13 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, MapPin, Upload, Wrench } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, Upload, Wrench } from "lucide-react";
 import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import {
   Button,
   Card,
   EmptyState,
+  Input,
   PriorityBadge,
   Select,
   StatusBadge,
@@ -19,6 +20,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { useTranslation } from "@/features/i18n/I18nProvider";
 import { useCampusRealtime } from "@/hooks/useCampusRealtime";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { formatRelativeTime } from "@/lib/utils/format";
 import {
   compressImageForUpload,
   validateImageFile,
@@ -34,7 +36,7 @@ export function StaffDashboardClient({
 }: {
   assignedIssues: IssueSummary[];
 }) {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const { user } = useAuth();
   const { pushToast } = useToast();
   const router = useRouter();
@@ -59,6 +61,7 @@ export function StaffDashboardClient({
 
   const [selectedIssue, setSelectedIssue] = useState<IssueSummary | null>(null);
   const [note, setNote] = useState("");
+  const [startNotes, setStartNotes] = useState<Record<string, string>>({});
   const [completionFile, setCompletionFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -103,17 +106,18 @@ export function StaffDashboardClient({
         resolutionPaths.push(path);
       }
 
+      const resolvedNote =
+        nextStatus === "in_progress"
+          ? (startNotes[issue.id] || note).trim() || "Maintenance work started on site."
+          : note.trim() || "Repair completed; awaiting reporter verification.";
+
       const res = await fetch("/api/staff/issues", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           issueId: issue.id,
           status: nextStatus,
-          note:
-            note.trim() ||
-            (nextStatus === "in_progress"
-              ? "Maintenance work started on site."
-              : "Repair completed; awaiting reporter verification."),
+          note: resolvedNote,
           resolutionPaths,
         }),
       });
@@ -225,36 +229,61 @@ export function StaffDashboardClient({
                 <p className="mt-1 line-clamp-2 text-sm text-[var(--text-secondary)]">
                   {issue.description}
                 </p>
-                <p className="mt-2 flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                  <MapPin className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
-                  <span>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
                     {[issue.building_name, issue.floor, issue.room_number, issue.landmark]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                </p>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    {formatRelativeTime(issue.created_at, locale)}
+                  </span>
+                </div>
+                {issue.thumbnail_url && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={issue.thumbnail_url}
+                    alt={issue.title}
+                    className="mt-3 h-28 w-full rounded-xl border border-[var(--border)] object-cover"
+                  />
+                )}
               </div>
 
               {tab === "active" && (
-                <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3">
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
                   {issue.status === "assigned" && (
+                    <Input
+                      value={startNotes[issue.id] ?? ""}
+                      onChange={(e) =>
+                        setStartNotes((prev) => ({ ...prev, [issue.id]: e.target.value }))
+                      }
+                      aria-label={`Progress note for ${issue.reference_number}`}
+                      placeholder="Progress note before starting work (optional)..."
+                      className="text-xs"
+                    />
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {issue.status === "assigned" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={submitting}
+                        onClick={() => updateProgress(issue, "in_progress")}
+                      >
+                        {t("staff.startWork")}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
-                      variant="outline"
-                      disabled={submitting}
-                      onClick={() => updateProgress(issue, "in_progress")}
+                      variant="primary"
+                      onClick={() => setSelectedIssue(issue)}
                     >
-                      {t("staff.startWork")}
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{t("staff.requestVerification")}</span>
                     </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => setSelectedIssue(issue)}
-                  >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    <span>{t("staff.requestVerification")}</span>
-                  </Button>
+                  </div>
                 </div>
               )}
             </Card>
