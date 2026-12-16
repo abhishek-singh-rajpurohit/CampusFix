@@ -1,6 +1,12 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 import type { FontScale, ThemeMode } from "@/types/campusfix";
 
 const STORAGE_KEY = "campusfix_a11y";
@@ -29,6 +35,42 @@ const DEFAULT_STATE: AccessibilityState = {
 };
 
 const AccessibilityContext = createContext<AccessibilityContextValue | null>(null);
+const listeners = new Set<() => void>();
+let cachedRaw: string | null = null;
+let cachedSnapshot: AccessibilityState = DEFAULT_STATE;
+
+function subscribeA11y(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getA11ySnapshot(): AccessibilityState {
+  if (typeof window === "undefined") return DEFAULT_STATE;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === cachedRaw) return cachedSnapshot;
+    cachedRaw = raw;
+    if (!raw) {
+      cachedSnapshot = DEFAULT_STATE;
+      return cachedSnapshot;
+    }
+    const parsed = JSON.parse(raw) as Partial<AccessibilityState>;
+    cachedSnapshot = {
+      theme:
+        parsed.theme === "dark" || parsed.theme === "high-contrast" || parsed.theme === "light"
+          ? parsed.theme
+          : "light",
+      fontScale:
+        parsed.fontScale === "sm" || parsed.fontScale === "base" || parsed.fontScale === "lg"
+          ? parsed.fontScale
+          : "base",
+      lowDataMode: Boolean(parsed.lowDataMode),
+    };
+    return cachedSnapshot;
+  } catch {
+    return DEFAULT_STATE;
+  }
+}
 
 function applyDomAttributes(state: AccessibilityState) {
   if (typeof document === "undefined") return;
@@ -44,50 +86,37 @@ function applyDomAttributes(state: AccessibilityState) {
 }
 
 export function AccessibilityProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AccessibilityState>(DEFAULT_STATE);
+  const state = useSyncExternalStore(
+    subscribeA11y,
+    getA11ySnapshot,
+    () => DEFAULT_STATE
+  );
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<AccessibilityState>;
-        const next: AccessibilityState = {
-          theme:
-            parsed.theme === "dark" || parsed.theme === "high-contrast" || parsed.theme === "light"
-              ? parsed.theme
-              : "light",
-          fontScale:
-            parsed.fontScale === "sm" || parsed.fontScale === "base" || parsed.fontScale === "lg"
-              ? parsed.fontScale
-              : "base",
-          lowDataMode: Boolean(parsed.lowDataMode),
-        };
-        setState(next);
-        applyDomAttributes(next);
-        return;
-      }
-    } catch {
-      // Ignore invalid localStorage payload
-    }
-    applyDomAttributes(DEFAULT_STATE);
-  }, []);
+    applyDomAttributes(state);
+  }, [state]);
 
   const persist = useCallback((updater: (prev: AccessibilityState) => AccessibilityState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      applyDomAttributes(next);
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage write failures
-      }
-      return next;
-    });
+    const prev = getA11ySnapshot();
+    const next = updater(prev);
+    const serialized = JSON.stringify(next);
+    cachedRaw = serialized;
+    cachedSnapshot = next;
+    applyDomAttributes(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+    } catch {
+      // Ignore storage write failures
+    }
+    listeners.forEach((fn) => fn());
   }, []);
 
-  const setTheme = useCallback((theme: ThemeMode) => {
-    persist((prev) => ({ ...prev, theme }));
-  }, [persist]);
+  const setTheme = useCallback(
+    (theme: ThemeMode) => {
+      persist((prev) => ({ ...prev, theme }));
+    },
+    [persist]
+  );
 
   const cycleTheme = useCallback(() => {
     persist((prev) => {
@@ -97,9 +126,12 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     });
   }, [persist]);
 
-  const setFontScale = useCallback((fontScale: FontScale) => {
-    persist((prev) => ({ ...prev, fontScale }));
-  }, [persist]);
+  const setFontScale = useCallback(
+    (fontScale: FontScale) => {
+      persist((prev) => ({ ...prev, fontScale }));
+    },
+    [persist]
+  );
 
   const decreaseFont = useCallback(() => {
     persist((prev) => ({
@@ -119,9 +151,12 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     }));
   }, [persist]);
 
-  const setLowDataMode = useCallback((lowDataMode: boolean) => {
-    persist((prev) => ({ ...prev, lowDataMode }));
-  }, [persist]);
+  const setLowDataMode = useCallback(
+    (lowDataMode: boolean) => {
+      persist((prev) => ({ ...prev, lowDataMode }));
+    },
+    [persist]
+  );
 
   const toggleLowDataMode = useCallback(() => {
     persist((prev) => ({ ...prev, lowDataMode: !prev.lowDataMode }));

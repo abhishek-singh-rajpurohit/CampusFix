@@ -53,7 +53,7 @@ export function Navbar() {
         </Link>
 
         {/* Desktop navigation */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-1 xl:flex">
           {navLinks.map((item) => {
             const active =
               item.href === "/"
@@ -135,7 +135,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.menu")}
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] lg:hidden"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] xl:hidden"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -148,7 +148,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 lg:hidden">
+        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 xl:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {navLinks.map((item) => (
               <Link

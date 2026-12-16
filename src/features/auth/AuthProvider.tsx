@@ -72,7 +72,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     if (!supabase) {
-      setLoading(false);
       return;
     }
 

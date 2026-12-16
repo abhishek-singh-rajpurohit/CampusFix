@@ -1,6 +1,12 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 import enMessages from "@/messages/en.json";
 import hiMessages from "@/messages/hi.json";
 import type { Locale } from "@/types/campusfix";
@@ -24,6 +30,24 @@ interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
+const listeners = new Set<() => void>();
+
+function subscribeLocale(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getLocaleSnapshot(): Locale {
+  if (typeof window === "undefined") return "en";
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "en" || saved === "hi") return saved;
+  } catch {
+    // Ignore storage read errors
+  }
+  return "en";
+}
+
 function resolvePath(tree: Record<string, unknown>, key: string): string | undefined {
   const parts = key.split(".");
   let current: unknown = tree;
@@ -44,22 +68,17 @@ export function I18nProvider({
   children: React.ReactNode;
   initialLocale?: Locale;
 }) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const locale = useSyncExternalStore(
+    subscribeLocale,
+    getLocaleSnapshot,
+    () => initialLocale
+  );
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "en" || saved === "hi") {
-        setLocaleState(saved);
-        document.documentElement.lang = saved;
-      }
-    } catch {
-      // Ignore storage access errors in restricted browsers
-    }
-  }, []);
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
       document.cookie = `${COOKIE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
@@ -67,6 +86,7 @@ export function I18nProvider({
     } catch {
       // Ignore storage access errors
     }
+    listeners.forEach((fn) => fn());
   }, []);
 
   const toggleLocale = useCallback(() => {

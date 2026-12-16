@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { AccessibilityControls } from "@/components/accessibility/AccessibilityControls";
 import { LanguageSwitcher } from "@/components/accessibility/LanguageSwitcher";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -14,14 +14,10 @@ export default function SettingsPage() {
   const { locale, t } = useTranslation();
   const { user, profile, role, refreshAuth } = useAuth();
   const { pushToast } = useToast();
-  const [fullName, setFullName] = useState("");
+  const [draftName, setDraftName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (profile?.full_name) {
-      setFullName(profile.full_name);
-    }
-  }, [profile]);
+  const fullName = draftName ?? profile?.full_name ?? "";
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -65,7 +61,7 @@ export default function SettingsPage() {
               <Input
                 id="profile-name"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => setDraftName(e.target.value)}
                 required
               />
             </div>

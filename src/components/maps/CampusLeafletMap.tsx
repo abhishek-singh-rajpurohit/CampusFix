@@ -29,7 +29,10 @@ export default function CampusLeafletMap({
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const selectionMarkerRef = useRef<L.CircleMarker | null>(null);
   const onSelectRef = useRef(onSelectPosition);
-  onSelectRef.current = onSelectPosition;
+
+  useEffect(() => {
+    onSelectRef.current = onSelectPosition;
+  }, [onSelectPosition]);
 
   const defaults = getCampusDefaults();
 
