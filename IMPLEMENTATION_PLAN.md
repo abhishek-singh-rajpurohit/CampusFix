@@ -1,46 +1,45 @@
-# CampusFix — Implementation Plan
+# CampusFix — Implementation Plan (Refined)
 
 **Product:** CampusFix (*Report. Track. Resolve.*)  
 **Theme:** Smart Campus Applications (AI Battle Competition)  
-**Stack:** Next.js (App Router, TypeScript strict), Tailwind CSS, Supabase (PostgreSQL + Auth + Storage + RLS), Recharts, Leaflet + OpenStreetMap/Nominatim, Lucide React, Motion, React Hook Form + Zod, Vitest, Playwright + axe-core.
+**Stack:** Next.js (App Router, TypeScript strict), Tailwind CSS, Supabase (PostgreSQL + Auth + Storage + Realtime + RLS), Recharts, Leaflet + Configurable Geocoding Provider (MapTiler / LocationIQ / Directory), Lucide React, Motion, React Hook Form + Zod, Vitest, Playwright + axe-core.
 
 ---
 
-## Architecture Overview
+## Priority Order
 
-### Routing Structure (`src/app/`)
-- `(public)/` — Landing (`/`), About (`/about`), Explore Issues (`/explore`), Issue Details (`/issues/[id]`), Campus Map (`/map`), Analytics (`/analytics`), Help & FAQ (`/help`), Contact (`/contact`), Privacy (`/privacy`)
-- `(auth)/` — Login (`/login`), Register (`/register`), Forgot Password (`/forgot-password`), Reset Password (`/reset-password`)
-- `(student)/` — Student Dashboard (`/dashboard`), Report Issue (`/report`), My Reports (`/my-reports`), Notifications (`/notifications`), Profile & Settings (`/settings`)
-- `admin/` — Admin Dashboard (`/admin`)
-- `staff/` — Maintenance Staff Dashboard (`/staff`)
-- `api/` — Route handlers for issue mutations, duplicate checks, votes, comments, admin/staff operations, geocoding proxy/fallback, health, contact, and CSV export
-- `not-found.tsx` — Custom 404 page
-
-### Core Subsystems
-1. **i18n (`src/messages/en.json`, `src/messages/hi.json`, `src/features/i18n/`)**
-   - Cookie + React context translation provider (`en` default, `hi` हिंदी) persisting across reloads and SSR.
-   - Full Devanagari support via `Noto_Sans_Devanagari`, `Plus_Jakarta_Sans`, and `Inter` loaded through `next/font/google`.
-2. **Accessibility & Low-Data Mode (`src/features/accessibility/`)**
-   - Persisted preferences: font scale (`sm` / `base` / `lg` via `A-` / `A` / `A+`), theme (`light` / `dark` / `high-contrast`), and `lowDataMode`.
-   - WCAG 2.2 AA compliance: semantic landmarks, `H1 > H2 > H3` hierarchy, skip link, visible focus rings, ARIA labels, `prefers-reduced-motion` support, touch targets ≥ 44px.
-   - Low-Data Mode disables heavy animations, defaults map pages to list view, suppresses automatic image fetching, and loads images on demand.
-3. **Database & Security (`supabase/migrations/`, `src/lib/supabase/`)**
-   - Normalized PostgreSQL schema with UUID PKs, foreign keys, check constraints, unique vote constraints (`issue_votes(issue_id, user_id)`), trigram/text similarity indexes for duplicate detection, and `issue_history` audit trail.
-   - Strict Row Level Security (RLS) across all tables and private Storage bucket policies (`issue-evidence`).
-   - Role model (`student`, `staff`, `admin`) enforced in `user_roles` via DB policies and server-side guards; public signup assigns `student` only.
-4. **External Mapping & Geocoding (`src/lib/maps/`)**
-   - Dynamic Leaflet + OpenStreetMap tile map (with configurable campus center via `NEXT_PUBLIC_CAMPUS_LAT` / `NEXT_PUBLIC_CAMPUS_LNG`) and Nominatim geocoding API via server route with rate-limit handling, attribution, manual campus building fallback, and privacy protection (never exposing student personal coordinates).
+- **P0 — Mandatory:** Supabase Auth & institution-scoped RBAC, PostgreSQL integration & RLS, Complete issue resolution lifecycle (including Verified Resolution), Multilingual (`en`/`hi`) support, WCAG 2.2 AA Accessibility + Low-Data Mode, Responsive design (`320px–1920px`), External live geocoding/mapping API + campus directory fallback, Working navigation, Git version control.
+- **P1 — Competition Differentiators:** Startup-grade visual design system & editorial landing page, Interactive campus map with marker clustering & autocomplete, Supabase Realtime synchronization across concurrent sessions, PostgreSQL `pg_trgm` duplicate detection, Verified Resolution & before-and-after comparison, Explainable Campus Health Score (`0–100`) with gauge & trends.
+- **P2 — Optional Enhancements:** Rule-based (+ optional AI) issue classification, Advanced analytics date filtering, CSV export & metadata management.
 
 ---
 
-## Phased Execution Plan
+## Architectural Refinements
 
-1. **Phase 1 — Foundation:** Initialize Git, `.gitignore`, `.env.example`, Next.js + TypeScript + Tailwind v4, design tokens (Emerald `#047857`, surfaces, dark & high-contrast tokens), core UI primitives, i18n dictionary + switcher, accessibility controls + low-data mode.
-2. **Phase 2 — Visual Experience:** Custom CampusFix SVG logo/favicon, sticky navbar + mobile bottom nav, high-craft Landing Page (Hero with interactive map + room preview, Live Impact, How It Works, Recent Issues, Transparency, Accessibility, Final CTA, Footer), Auth screens, Dashboard shell, static informational pages (`/about`, `/help`, `/privacy`, `/contact`, `404`).
-3. **Phase 3 — Backend:** Supabase SSR/browser clients, complete SQL migration (`001_initial_schema.sql`), RLS policies, Storage bucket policies, Auth flows (signup, login, logout, forgot/reset password, role guards), and `supabase/seed.sql` (8 buildings, 6 departments, 10 categories, 36 realistic sample issues, comments, votes, history).
-4. **Phase 4 — Core Product:** 5-step guided Report Issue workflow (Describe → Location + Map → Client-compressed Image Upload ≤ 3 → Duplicate Detection → Review & Submit with unique `CF-YYYY-NNNN` reference), Explore Issues (search, multi-filter, sort, grid/list, pagination, single-vote), Issue Detail (gallery, before/after comparison, timeline, comments, resolution verification/reopen), My Reports, Notifications, Profile & Settings.
-5. **Phase 5 — Administration & Analytics:** Admin Dashboard (KPIs, review/approve/reject with reason, assign dept/staff, priority, due date, duplicate merge, comment moderation, manage buildings/categories, CSV export), Staff Dashboard (assigned queue, start work, progress notes, upload resolution evidence, request verification), Analytics Page (Recharts with date-range filters + accessible data tables).
-6. **Phase 6 — Innovation:** PostgreSQL similarity duplicate detection with explanations, Community Impact ("I'm affected too"), Verified Resolution workflow, transparent Campus Health Score (0–100 with formula & insufficient-data handling), rule-based Smart Issue Classification (+ optional gated AI enhancement), Low-Data Mode end-to-end.
-7. **Phase 7 — Quality Assurance:** TypeScript, ESLint, production build, Vitest unit/integration tests, Playwright + axe-core E2E checks across desktop & mobile widths (320px–1920px), performance & accessibility audit.
-8. **Phase 8 — Documentation:** Complete `README.md`, `DATABASE_SCHEMA.md`, `SETUP.md`, `COMPETITION_CHECKLIST.md`, and `DEMO_GUIDE.md`, with clean milestone Git commits throughout.
+1. **Visual Design System (`src/styles/tokens.css`, `src/app/globals.css`):**
+   - Emerald (`#047857`) & forest (`#052E26`) identity with warm off-white surfaces (`#FAF9F6`), crisp borders, subtle shadows, and explicit spacing, radius, and motion tokens (`150ms` / `240ms`).
+   - Asymmetrical editorial landing hero, interactive campus map preview with animated resolution timeline, and custom SVG illustrations for the 3-step workflow.
+2. **Core Issue Lifecycle & Verified Resolution (Phases 4–5):**
+   - Mandatory acceptance path: `Student submits → Admin reviews & assigns staff → Staff starts work & uploads resolution evidence → Student receives verification request → Student confirms (Resolved) or reopens → Analytics & Campus Health Score update automatically`.
+3. **Real-Time Synchronization (`src/hooks/useCampusRealtime.ts`):**
+   - Supabase Realtime channels (`postgres_changes`) for `issues`, `issue_assignments`, `issue_history`, `comments`, and `notifications`, with connection status indicator (`Live` / `Reconnecting` / `Offline`), graceful fallback, and authorization-scoped filtering.
+4. **Configurable Map & Geocoding Architecture (`src/lib/maps/geocoding.ts`, `src/components/maps/CampusLeafletMap.tsx`):**
+   - Configurable `GeocodingProvider` interface prioritizing **MapTiler** or **LocationIQ** when configured (`GEOCODING_API_PROVIDER`, `GEOCODING_API_KEY`), with database-driven campus building/landmark autocomplete and graceful fallback when external geocoding is unavailable.
+   - Interactive marker clustering, building-based filtering, preview popups, accessible list alternative, and provider attribution.
+5. **Privacy & Institution-Scoped Authorization (`src/proxy.ts`, `supabase/migrations/001_initial_schema.sql`):**
+   - Public visitors see only `/`, `/about`, `/help`, `/contact`, `/privacy`, aggregated non-sensitive statistics (`get_public_campus_stats()`), and clearly labeled illustrative previews.
+   - Real campus issue details, photos, comments, and precise building coordinates require authenticated institution membership (`institution_id` check).
+   - Staff access is restricted to their assigned tickets; public signup grants `student` role only.
+6. **Secure Development Demo Environment (`scripts/seed-dev.mjs`, `supabase/seed.sql`):**
+   - Isolated fictional institution, 8 buildings, 6 departments, 36 realistic sample issues, comments, votes, history, and demo SVG evidence illustrations.
+   - Zero embedded passwords in committed code; seed script reads `SEED_*_PASSWORD` env vars or generates random temporary credentials printed locally at runtime.
+7. **Campus Health Score (`src/components/analytics/CampusHealthScoreCard.tsx`):**
+   - Transparent formula (`40% Resolution Rate + 30% On-Time + 20% Satisfaction + 10% First-Time Fix`), animated SVG gauge, per-metric breakdown, historical trend chart, date-range selector, and `Insufficient data` handling.
+8. **Engineering Resilience:**
+   - User-scoped unsent report draft persistence (`campusfix_draft_<userId>`, cleared on logout/submit), online/offline network indicator, bounded retry helper (`fetchWithRetry`), React Error Boundaries (`src/app/error.tsx`), accessible loading skeletons, empty states, and double-submit locks.
+
+---
+
+## Phased Delivery & QA Discipline
+
+After each phase: run `npm run typecheck`, `npm run lint`, relevant unit/E2E tests, visually inspect rendered pages in Chromium, update `IMPLEMENTATION_PLAN.md` & `COMPETITION_CHECKLIST.md`, and create meaningful local Git commits. Never deploy publicly or push remotely without authorization.

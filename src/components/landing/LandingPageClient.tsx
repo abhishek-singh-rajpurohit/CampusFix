@@ -4,21 +4,24 @@ import React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Camera,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
   FileCheck2,
   Languages,
+  Lock,
   Navigation,
-  ShieldCheck,
   Type,
   Users,
   Wifi,
 } from "lucide-react";
 import { IssueCard } from "@/components/issues/IssueCard";
 import { HeroInteractivePreview } from "@/components/landing/HeroInteractivePreview";
-import { Button, Card, EmptyState } from "@/components/ui/primitives";
+import {
+  SpotReportIllustration,
+  TrackCollaborateIllustration,
+  VerifyResolveIllustration,
+} from "@/components/landing/WorkflowIllustrations";
+import { Button, Card } from "@/components/ui/primitives";
 import { useTranslation } from "@/features/i18n/I18nProvider";
 import type { LandingMetrics } from "@/lib/supabase/queries";
 import type { IssueSummary } from "@/types/campusfix";
@@ -26,11 +29,14 @@ import type { IssueSummary } from "@/types/campusfix";
 export function LandingPageClient({
   metrics,
   recentIssues,
+  isAuthenticatedMember,
 }: {
   metrics: LandingMetrics;
   recentIssues: IssueSummary[];
+  isAuthenticatedMember: boolean;
 }) {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
+  const isHi = locale === "hi";
 
   const statItems = [
     {
@@ -63,19 +69,19 @@ export function LandingPageClient({
       num: t("landing.step1Num"),
       title: t("landing.step1Title"),
       desc: t("landing.step1Desc"),
-      icon: Camera,
+      illustration: <SpotReportIllustration />,
     },
     {
       num: t("landing.step2Num"),
       title: t("landing.step2Title"),
       desc: t("landing.step2Desc"),
-      icon: ClipboardCheck,
+      illustration: <TrackCollaborateIllustration />,
     },
     {
       num: t("landing.step3Num"),
       title: t("landing.step3Title"),
       desc: t("landing.step3Desc"),
-      icon: ShieldCheck,
+      illustration: <VerifyResolveIllustration />,
     },
   ];
 
@@ -104,21 +110,21 @@ export function LandingPageClient({
 
   return (
     <div>
-      {/* Hero Section */}
+      {/* Asymmetrical Editorial Hero Section */}
       <section className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-5">
             <p className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-xs font-bold tracking-wider text-[var(--primary)]">
               {t("landing.eyebrow")}
             </p>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[var(--text)] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
+            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[var(--text)] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
               <span className="block">{t("landing.heroTitleLine1")}</span>
               <span className="block">{t("landing.heroTitleLine2")}</span>
               <span className="block text-[var(--primary)]">
                 {t("landing.heroTitleHighlight")}
               </span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
               {t("landing.heroDescription")}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -136,13 +142,13 @@ export function LandingPageClient({
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-7">
             <HeroInteractivePreview />
           </div>
         </div>
       </section>
 
-      {/* Live Impact Section */}
+      {/* Live Aggregated Impact Section */}
       <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
@@ -173,7 +179,7 @@ export function LandingPageClient({
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* How It Works with Custom SVG Illustrations */}
       <section
         id="how-it-works"
         className="border-y border-[var(--border)] bg-[var(--surface)] py-14 sm:py-16"
@@ -189,32 +195,25 @@ export function LandingPageClient({
           </div>
 
           <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {steps.map((step) => {
-              const Icon = step.icon;
-              return (
-                <Card key={step.num} className="flex flex-col justify-between p-6">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-sm font-bold text-[var(--primary)]">
-                        {step.num}
-                      </span>
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary)]">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </div>
-                    </div>
-                    <h3 className="mt-4 text-lg font-bold text-[var(--text)]">{step.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                      {step.desc}
-                    </p>
-                  </div>
-                </Card>
-              );
-            })}
+            {steps.map((step) => (
+              <Card key={step.num} className="flex flex-col justify-between p-6">
+                <div>
+                  <div className="mb-4">{step.illustration}</div>
+                  <span className="font-mono text-xs font-bold text-[var(--primary)]">
+                    {step.num}
+                  </span>
+                  <h3 className="mt-1.5 text-lg font-bold text-[var(--text)]">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {step.desc}
+                  </p>
+                </div>
+              </Card>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Recent Campus Issues */}
+      {/* Institution-Scoped Campus Issues Preview */}
       <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -234,22 +233,40 @@ export function LandingPageClient({
         </div>
 
         <div className="mt-8">
-          {recentIssues.length > 0 ? (
+          {isAuthenticatedMember && recentIssues.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {recentIssues.map((issue) => (
                 <IssueCard key={issue.id} issue={issue} />
               ))}
             </div>
           ) : (
-            <EmptyState
-              title={t("explore.emptyTitle")}
-              description={t("dashboard.emptyReports")}
-              action={
-                <Link href="/report">
-                  <Button variant="primary">{t("landing.primaryCta")}</Button>
+            <Card className="flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary)]">
+                  <Lock className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[var(--text)]">
+                    {isHi
+                      ? "सत्यापित संस्थान सदस्यों के लिए गोपनीय कैंपस फ़ीड"
+                      : "Campus reports are private to verified institution members"}
+                  </h3>
+                  <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
+                    {isHi
+                      ? "छात्रों की गोपनीयता और कैंपस सुरक्षा के लिए वास्तविक रिपोर्ट विवरण, फ़ोटो और भवन स्थान केवल साइन-इन किए गए संस्थान सदस्यों को दिखाई देते हैं।"
+                      : "To protect student privacy and institutional security, real issue descriptions, photographs, comments, and building locations are visible only after signing in."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2.5">
+                <Link href="/login">
+                  <Button variant="outline">{t("nav.signIn")}</Button>
                 </Link>
-              }
-            />
+                <Link href="/register">
+                  <Button variant="primary">{t("nav.getStarted")}</Button>
+                </Link>
+              </div>
+            </Card>
           )}
         </div>
       </section>
@@ -339,7 +356,7 @@ export function LandingPageClient({
             <Link href="/register">
               <Button
                 size="lg"
-                className="bg-[#10B981] text-[#052E26] hover:bg-emerald-300 font-semibold"
+                className="bg-[#10B981] font-semibold text-[#052E26] hover:bg-emerald-300"
               >
                 <span>{t("landing.finalCtaBtn")}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

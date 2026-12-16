@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Devanagari, Plus_Jakarta_Sans } from "next/font/google
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Navbar } from "@/components/layout/Navbar";
+import { NetworkStatusBanner } from "@/components/ui/NetworkStatusBanner";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { AccessibilityProvider } from "@/features/accessibility/AccessibilityProvider";
 import { AuthProvider } from "@/features/auth/AuthProvider";
@@ -83,6 +84,7 @@ export default function RootLayout({
                   Skip to main content
                 </a>
                 <Navbar />
+                <NetworkStatusBanner />
                 <main id="main-content" className="flex-1">
                   {children}
                 </main>
