@@ -64,9 +64,9 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap",
+                  "rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap",
                   active
-                    ? "bg-[var(--surface-muted)] text-[var(--primary)] font-semibold"
+                    ? "bg-[var(--surface-muted)] text-[var(--primary-text)] font-semibold"
                     : "text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
                 )}
               >

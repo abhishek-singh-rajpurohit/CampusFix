@@ -47,7 +47,7 @@ export function CampusFixLogo({
       </svg>
       {showWordmark && (
         <span className="font-[family-name:var(--font-jakarta)] text-lg font-bold tracking-tight text-[var(--text)]">
-          Campus<span className={monochrome ? "" : "text-[var(--primary)]"}>Fix</span>
+          Campus<span className={monochrome ? "" : "text-[var(--primary-text)]"}>Fix</span>
         </span>
       )}
     </span>

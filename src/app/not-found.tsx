@@ -15,7 +15,7 @@ export default function NotFoundPage() {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface-muted)] text-[var(--primary)]">
           <MapPinOff className="h-7 w-7" aria-hidden="true" />
         </div>
-        <p className="font-mono text-sm font-bold text-[var(--primary)]">404</p>
+        <p className="font-mono text-sm font-bold text-[var(--primary-text)]">404</p>
         <h1 className="mt-2 text-2xl font-bold text-[var(--text)]">
           {t("common.notFoundTitle")}
         </h1>

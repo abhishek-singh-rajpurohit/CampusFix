@@ -7,6 +7,7 @@
   --primary: #047857;
   --primary-hover: #065f46;
   --primary-fg: #ffffff;
+  --primary-text: #047857;
   --accent: #10b981;
   --dark-forest: #052e26;
   --text: #111827;
@@ -48,9 +49,10 @@
   --bg: #0b1210;
   --surface: #121c18;
   --surface-muted: #192720;
-  --primary: #10b981;
-  --primary-hover: #34d399;
-  --primary-fg: #052e26;
+  --primary: #047857;
+  --primary-hover: #065f46;
+  --primary-fg: #ffffff;
+  --primary-text: #34d399;
   --accent: #34d399;
   --dark-forest: #052e26;
   --text: #f1f5f3;
@@ -75,6 +77,7 @@
   --primary: #34d399;
   --primary-hover: #6ee7b7;
   --primary-fg: #000000;
+  --primary-text: #6ee7b7;
   --accent: #6ee7b7;
   --dark-forest: #000000;
   --text: #ffffff;

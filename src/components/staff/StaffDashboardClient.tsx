@@ -207,7 +207,7 @@ export function StaffDashboardClient({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link
                   href={`/issues/${issue.reference_number}`}
-                  className="font-mono text-xs font-bold text-[var(--primary)] hover:underline"
+                  className="font-mono text-xs font-bold text-[var(--primary-text)] hover:underline"
                 >
                   {issue.reference_number}
                 </Link>

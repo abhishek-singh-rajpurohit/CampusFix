@@ -110,6 +110,17 @@ class NominatimGeocodingProvider implements GeocodingProvider {
       provider: "nominatim",
     }));
   }
+
+  async reverse(lat: number, lng: number): Promise<string | null> {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": this.userAgent, Accept: "application/json" },
+      next: { revalidate: 600 },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { display_name?: string };
+    return data.display_name ?? null;
+  }
 }
 
 export function getConfiguredGeocodingProvider(): GeocodingProvider | null {

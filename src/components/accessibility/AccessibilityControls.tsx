@@ -38,7 +38,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
           aria-label={t("accessibility.fontDecrease")}
           aria-pressed={fontScale === "sm"}
           className={cn(
-            "min-h-[32px] min-w-[32px] rounded-lg px-2 text-xs font-bold transition-colors",
+            "min-h-[32px] min-w-[32px] rounded-lg px-2 text-xs font-bold",
             fontScale === "sm"
               ? "bg-[var(--primary)] text-[var(--primary-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -52,7 +52,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
           aria-label={t("accessibility.fontReset")}
           aria-pressed={fontScale === "base"}
           className={cn(
-            "min-h-[32px] min-w-[32px] rounded-lg px-2 text-xs font-bold transition-colors",
+            "min-h-[32px] min-w-[32px] rounded-lg px-2 text-xs font-bold",
             fontScale === "base"
               ? "bg-[var(--primary)] text-[var(--primary-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -66,7 +66,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
           aria-label={t("accessibility.fontIncrease")}
           aria-pressed={fontScale === "lg"}
           className={cn(
-            "min-h-[32px] min-w-[32px] rounded-lg px-2 text-xs font-bold transition-colors",
+            "min-h-[32px] min-w-[32px] rounded-lg px-2 text-xs font-bold",
             fontScale === "lg"
               ? "bg-[var(--primary)] text-[var(--primary-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -89,7 +89,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
           aria-label={t("accessibility.themeLight")}
           title={t("accessibility.themeLight")}
           className={cn(
-            "inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors",
+            "inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium",
             theme === "light"
               ? "bg-[var(--primary)] text-[var(--primary-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -104,7 +104,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
           aria-label={t("accessibility.themeDark")}
           title={t("accessibility.themeDark")}
           className={cn(
-            "inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors",
+            "inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium",
             theme === "dark"
               ? "bg-[var(--primary)] text-[var(--primary-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -119,7 +119,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
           aria-label={t("accessibility.themeHighContrast")}
           title={t("accessibility.themeHighContrast")}
           className={cn(
-            "inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors",
+            "inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium",
             theme === "high-contrast"
               ? "bg-[var(--primary)] text-[var(--primary-fg)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -137,7 +137,7 @@ export function AccessibilityControls({ inline = false }: { inline?: boolean }) 
         aria-label={t("accessibility.lowDataMode")}
         title={t("accessibility.lowDataDesc")}
         className={cn(
-          "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors",
+          "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold",
           lowDataMode
             ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
             : "border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:text-[var(--text)]"

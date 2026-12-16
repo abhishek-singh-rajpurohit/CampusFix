@@ -40,11 +40,19 @@ test.describe("CampusFix Core UI, i18n, Accessibility & Responsiveness", () => {
     await page.getByRole("button", { name: "Low-Data Mode" }).first().click();
     await expect(page.locator("html")).toHaveAttribute("data-low-data", "true");
 
-    // Axe WCAG 2.2 AA check
+    // Axe WCAG 2.2 AA check (Light mode)
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
       .analyze();
     expect(results.violations).toEqual([]);
+
+    // Axe WCAG 2.2 AA check (Dark mode)
+    await page.getByRole("button", { name: "Dark" }).first().click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkResults = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(darkResults.violations).toEqual([]);
   });
 
   for (const vp of VIEWPORTS) {

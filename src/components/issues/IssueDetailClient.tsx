@@ -254,7 +254,7 @@ export function IssueDetailClient({
         <div className="space-y-6 lg:col-span-8">
           <Card className="p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--primary)]">
+              <span className="rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--primary-text)]">
                 {issue.reference_number}
               </span>
               <StatusBadge status={issue.status} label={t(`statuses.${issue.status}`)} />
@@ -343,7 +343,7 @@ export function IssueDetailClient({
                           alt={`${issue.title} resolution proof ${i + 1}`}
                           className="h-56 w-full rounded-xl border-2 border-[var(--primary)] object-cover"
                         />
-                        <figcaption className="text-xs font-semibold text-[var(--primary)]">
+                        <figcaption className="text-xs font-semibold text-[var(--primary-text)]">
                           {t("issueDetail.resolutionTitle")} #{i + 1}
                         </figcaption>
                       </figure>

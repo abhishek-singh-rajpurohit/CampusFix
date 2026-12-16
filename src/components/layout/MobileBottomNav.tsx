@@ -38,7 +38,7 @@ export function MobileBottomNav() {
                 href={item.href}
                 className={cn(
                   "flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
-                  active ? "text-[var(--primary)] font-semibold" : "text-[var(--text-secondary)]"
+                  active ? "text-[var(--primary-text)] font-semibold" : "text-[var(--text-secondary)]"
                 )}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />

@@ -106,7 +106,7 @@ export function StudentDashboardClient({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-[var(--text)]">{t("nav.myReports")}</h2>
-          <Link href="/my-reports" className="text-xs font-semibold text-[var(--primary)] hover:underline">
+          <Link href="/my-reports" className="text-xs font-semibold text-[var(--primary-text)] hover:underline">
             {t("dashboard.viewAll")}
           </Link>
         </div>
@@ -137,7 +137,7 @@ export function StudentDashboardClient({
             <h2 className="text-lg font-bold text-[var(--text)]">
               {t("dashboard.nearbyIssues")}
             </h2>
-            <Link href="/explore" className="text-xs font-semibold text-[var(--primary)] hover:underline">
+            <Link href="/explore" className="text-xs font-semibold text-[var(--primary-text)] hover:underline">
               {t("dashboard.viewAll")}
             </Link>
           </div>

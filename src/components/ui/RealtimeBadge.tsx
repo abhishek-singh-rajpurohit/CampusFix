@@ -13,7 +13,7 @@ export function RealtimeBadge({ status }: { status: RealtimeStatus }) {
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
         status === "live" &&
-          "border-emerald-500/40 bg-[var(--success-bg)] text-[var(--primary)]",
+          "border-emerald-500/40 bg-[var(--success-bg)] text-[var(--primary-text)]",
         status === "reconnecting" &&
           "border-amber-500/40 bg-[var(--warning-bg)] text-[var(--warning)]",
         status === "offline" &&

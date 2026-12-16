@@ -41,12 +41,14 @@ export function LandingPageClient({
   const statItems = [
     {
       label: t("landing.statReported"),
-      value: metrics.configured ? String(metrics.reportedCount) : t("landing.noDataYet"),
+      value: metrics.configured ? String(metrics.reportedCount) : "0",
+      sub: metrics.configured ? undefined : t("landing.noDataYet"),
       icon: FileCheck2,
     },
     {
       label: t("landing.statResolved"),
-      value: metrics.configured ? String(metrics.resolvedCount) : t("landing.noDataYet"),
+      value: metrics.configured ? String(metrics.resolvedCount) : "0",
+      sub: metrics.configured ? undefined : t("landing.noDataYet"),
       icon: CheckCircle2,
     },
     {
@@ -54,12 +56,17 @@ export function LandingPageClient({
       value:
         metrics.configured && metrics.avgResolutionHours !== null
           ? `${metrics.avgResolutionHours} ${t("landing.hoursShort")}`
+          : "—",
+      sub:
+        metrics.configured && metrics.avgResolutionHours !== null
+          ? undefined
           : t("landing.noDataYet"),
       icon: Clock,
     },
     {
       label: t("landing.statContributors"),
-      value: metrics.configured ? String(metrics.contributorCount) : t("landing.noDataYet"),
+      value: metrics.configured ? String(metrics.contributorCount) : "0",
+      sub: metrics.configured ? undefined : t("landing.noDataYet"),
       icon: Users,
     },
   ];
@@ -114,13 +121,17 @@ export function LandingPageClient({
       <section className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-5">
-            <p className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-xs font-bold tracking-wider text-[var(--primary)]">
+            <p className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-xs font-bold tracking-wider text-[var(--primary-text)]">
               {t("landing.eyebrow")}
             </p>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[var(--text)] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
+            <h1
+              className={`mt-5 text-4xl font-extrabold text-[var(--text)] sm:text-5xl lg:text-[3.35rem] ${
+                isHi ? "tracking-normal leading-[1.22]" : "tracking-tight lg:leading-[1.08]"
+              }`}
+            >
               <span className="block">{t("landing.heroTitleLine1")}</span>
               <span className="block">{t("landing.heroTitleLine2")}</span>
-              <span className="block text-[var(--primary)]">
+              <span className="block text-[var(--primary-text)]">
                 {t("landing.heroTitleHighlight")}
               </span>
             </h1>
@@ -168,11 +179,14 @@ export function LandingPageClient({
                   <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                     {item.label}
                   </span>
-                  <Icon className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
+                  <Icon className="h-5 w-5 text-[var(--primary-text)]" aria-hidden="true" />
                 </div>
                 <p className="mt-3 text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
                   {item.value}
                 </p>
+                {item.sub && (
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.sub}</p>
+                )}
               </Card>
             );
           })}
@@ -199,7 +213,7 @@ export function LandingPageClient({
               <Card key={step.num} className="flex flex-col justify-between p-6">
                 <div>
                   <div className="mb-4">{step.illustration}</div>
-                  <span className="font-mono text-xs font-bold text-[var(--primary)]">
+                  <span className="font-mono text-xs font-bold text-[var(--primary-text)]">
                     {step.num}
                   </span>
                   <h3 className="mt-1.5 text-lg font-bold text-[var(--text)]">{step.title}</h3>
@@ -242,7 +256,7 @@ export function LandingPageClient({
           ) : (
             <Card className="flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
               <div className="flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary)]">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary-text)]">
                   <Lock className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
@@ -328,7 +342,7 @@ export function LandingPageClient({
             const Icon = card.icon;
             return (
               <Card key={card.title} className="p-5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary)]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary-text)]">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 text-base font-bold text-[var(--text)]">{card.title}</h3>

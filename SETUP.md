@@ -18,9 +18,11 @@ Copy `.env.example` to `.env.local` and configure:
 | `NEXT_PUBLIC_SITE_URL` | Yes | Base URL (`http://localhost:3000` locally) |
 | `NEXT_PUBLIC_CAMPUS_NAME` | Optional | Display name of your campus |
 | `NEXT_PUBLIC_CAMPUS_LAT` / `LNG` | Optional | Default campus center coordinates |
-| `GEOCODING_API_PROVIDER` | Optional | `nominatim` (default, no key) \| `locationiq` \| `maptiler` |
-| `GEOCODING_API_KEY` | Only for LocationIQ / MapTiler | Geocoding API credential |
-| `GEOCODING_USER_AGENT` | Recommended for Nominatim | App contact identifier sent in `User-Agent` |
+| `GEOCODING_API_PROVIDER` | Optional | `maptiler` \| `locationiq` \| `nominatim` (opt-in) \| `directory` (local DB only) |
+| `GEOCODING_API_KEY` | Required for `maptiler` / `locationiq` | External geocoding API credential; when omitted, falls back to local building directory |
+| `GEOCODING_USER_AGENT` | Required if using `nominatim` | App identifier sent in `User-Agent` header |
+| `NEXT_PUBLIC_MAP_TILE_URL` | Optional | Map tile template URL (defaults to OpenStreetMap tiles) |
+| `SEED_STUDENT_PASSWORD` / `SEED_STAFF_PASSWORD` / `SEED_ADMIN_PASSWORD` | Optional (`seed:dev` only) | Custom passwords for demo accounts; if omitted, `npm run seed:dev` generates one-time random passwords |
 | `GEMINI_API_KEY` | Optional | Not required; rule-based classification works offline |
 
 ## 3. Supabase Database Migration & Storage

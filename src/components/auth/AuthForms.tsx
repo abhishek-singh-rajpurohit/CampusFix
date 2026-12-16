@@ -113,6 +113,7 @@ export function LoginForm() {
               id="login-email"
               type="email"
               autoComplete="email"
+              placeholder="student@institution.edu"
               className="pl-10"
               aria-invalid={Boolean(errors.email)}
               {...register("email")}
@@ -130,7 +131,7 @@ export function LoginForm() {
             </label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-[var(--primary)] hover:underline"
+              className="text-xs font-medium text-[var(--primary-text)] hover:underline"
             >
               {t("auth.forgotLink")}
             </Link>
@@ -144,6 +145,7 @@ export function LoginForm() {
               id="login-password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              placeholder="••••••••"
               className="pl-10 pr-11"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
@@ -169,7 +171,7 @@ export function LoginForm() {
 
       <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
         {t("auth.noAccount")}{" "}
-        <Link href="/register" className="font-semibold text-[var(--primary)] hover:underline">
+        <Link href="/register" className="font-semibold text-[var(--primary-text)] hover:underline">
           {t("auth.createOne")}
         </Link>
       </p>
@@ -292,6 +294,7 @@ export function RegisterForm() {
               id="reg-name"
               type="text"
               autoComplete="name"
+              placeholder="Aarav Sharma"
               className="pl-10"
               aria-invalid={Boolean(errors.fullName)}
               {...register("fullName")}
@@ -315,6 +318,7 @@ export function RegisterForm() {
               id="reg-email"
               type="email"
               autoComplete="email"
+              placeholder="student@institution.edu"
               className="pl-10"
               aria-invalid={Boolean(errors.email)}
               {...register("email")}
@@ -338,6 +342,7 @@ export function RegisterForm() {
               id="reg-pass"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              placeholder="Minimum 8 characters"
               className="pl-10 pr-11"
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
@@ -411,7 +416,7 @@ export function RegisterForm() {
 
       <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
         {t("auth.haveAccount")}{" "}
-        <Link href="/login" className="font-semibold text-[var(--primary)] hover:underline">
+        <Link href="/login" className="font-semibold text-[var(--primary-text)] hover:underline">
           {t("auth.signInHere")}
         </Link>
       </p>
@@ -506,7 +511,7 @@ export function ForgotPasswordForm() {
       )}
 
       <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
-        <Link href="/login" className="font-semibold text-[var(--primary)] hover:underline">
+        <Link href="/login" className="font-semibold text-[var(--primary-text)] hover:underline">
           {t("auth.signInHere")}
         </Link>
       </p>

@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-[1280px] space-y-10 px-4 py-12 sm:px-6">
       <div className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary-text)]">
           {isHi ? "परिचय — CampusFix" : "ABOUT CAMPUSFIX"}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[var(--text)] sm:text-4xl">

@@ -26,7 +26,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         aria-pressed={locale === "en"}
         aria-label={t("accessibility.switchToEnglish")}
         className={cn(
-          "min-h-[34px] rounded-lg px-2.5 text-xs font-semibold transition-colors",
+          "min-h-[34px] rounded-lg px-2.5 text-xs font-semibold",
           locale === "en"
             ? "bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs"
             : "text-[var(--text-secondary)] hover:text-[var(--text)]"
@@ -40,7 +40,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         aria-pressed={locale === "hi"}
         aria-label={t("accessibility.switchToHindi")}
         className={cn(
-          "min-h-[34px] rounded-lg px-2.5 text-xs font-semibold transition-colors",
+          "min-h-[34px] rounded-lg px-2.5 text-xs font-semibold",
           locale === "hi"
             ? "bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs"
             : "text-[var(--text-secondary)] hover:text-[var(--text)]"

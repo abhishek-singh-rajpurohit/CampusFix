@@ -57,7 +57,7 @@ export function IssueCard({
           <button
             type="button"
             onClick={() => setImageRequested(true)}
-            className="flex flex-col items-center gap-1.5 px-4 py-3 text-xs font-medium text-[var(--primary)] hover:underline"
+            className="flex flex-col items-center gap-1.5 px-4 py-3 text-xs font-medium text-[var(--primary-text)] hover:underline"
           >
             <ImageIcon className="h-5 w-5" aria-hidden="true" />
             <span>{t("issueDetail.loadImageOnDemand")}</span>
@@ -139,7 +139,7 @@ export function IssueCard({
 
           <Link
             href={`/issues/${issue.reference_number}`}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--primary-text)] hover:underline"
           >
             <span>{categoryLabel}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

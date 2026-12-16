@@ -105,10 +105,10 @@ export function HeroInteractivePreview() {
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)]">
-            <MapPin className="h-3 w-3 text-[var(--primary)]" aria-hidden="true" />
+            <MapPin className="h-3 w-3 text-[var(--primary-text)]" aria-hidden="true" />
             {t("landing.previewBadge")}
           </span>
-          <span className="font-mono text-[11px] font-semibold text-[var(--primary)]">
+          <span className="font-mono text-[11px] font-semibold text-[var(--primary-text)]">
             {active.ref}
           </span>
         </div>
@@ -116,15 +116,15 @@ export function HeroInteractivePreview() {
         <div className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]">
           <svg
             viewBox="0 0 460 280"
-            className="h-64 w-full sm:h-72"
+            className="h-48 w-full sm:h-64 lg:h-[17.5rem]"
             role="img"
             aria-label="Illustrative campus map showing interactive building issue markers"
           >
             <rect width="460" height="280" fill="var(--surface-muted)" />
             {/* Campus lawns */}
-            <ellipse cx="145" cy="95" rx="72" ry="42" fill="#047857" fillOpacity="0.08" />
-            <ellipse cx="325" cy="215" rx="88" ry="44" fill="#047857" fillOpacity="0.08" />
-            {/* Campus walkways */}
+            <ellipse cx="145" cy="95" rx="72" ry="42" fill="#047857" fillOpacity="0.09" />
+            <ellipse cx="325" cy="215" rx="88" ry="44" fill="#047857" fillOpacity="0.09" />
+            {/* Campus walkways + subtle dashed centerline */}
             <path
               d="M0 148 Q 190 120, 460 154"
               stroke="var(--border)"
@@ -132,12 +132,20 @@ export function HeroInteractivePreview() {
               fill="none"
             />
             <path
+              d="M0 148 Q 190 120, 460 154"
+              stroke="var(--surface)"
+              strokeWidth="1.5"
+              strokeDasharray="6 6"
+              fill="none"
+              opacity="0.7"
+            />
+            <path
               d="M188 0 L 214 280"
               stroke="var(--border)"
               strokeWidth="12"
               fill="none"
             />
-            {/* Campus buildings */}
+            {/* Campus buildings with architectural accents */}
             <rect
               x="40"
               y="136"
@@ -148,6 +156,8 @@ export function HeroInteractivePreview() {
               stroke="var(--border)"
               strokeWidth="2"
             />
+            <rect x="52" y="146" width="24" height="5" rx="2.5" fill="var(--primary)" fillOpacity="0.3" />
+            <rect x="82" y="146" width="24" height="5" rx="2.5" fill="var(--border)" />
             <rect
               x="212"
               y="40"
@@ -158,6 +168,8 @@ export function HeroInteractivePreview() {
               stroke="var(--border)"
               strokeWidth="2"
             />
+            <rect x="226" y="51" width="32" height="5" rx="2.5" fill="var(--primary)" fillOpacity="0.3" />
+            <rect x="264" y="51" width="32" height="5" rx="2.5" fill="var(--border)" />
             <rect
               x="298"
               y="162"
@@ -168,6 +180,8 @@ export function HeroInteractivePreview() {
               stroke="var(--border)"
               strokeWidth="2"
             />
+            <rect x="312" y="173" width="28" height="5" rx="2.5" fill="var(--primary)" fillOpacity="0.3" />
+            <rect x="346" y="173" width="28" height="5" rx="2.5" fill="var(--border)" />
             <text
               x="97"
               y="186"
@@ -262,7 +276,7 @@ export function HeroInteractivePreview() {
             <span>
               {locale === "hi" ? `विभाग: ${active.deptHi}` : `Department: ${active.deptEn}`}
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)]">
+            <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary-text)]">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               {locale === "hi"
                 ? `${active.affected} छात्र प्रभावित`

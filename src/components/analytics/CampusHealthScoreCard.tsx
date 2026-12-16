@@ -111,7 +111,7 @@ export function CampusHealthScoreCard({
 
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text)]">
-              <Activity className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
+              <Activity className="h-5 w-5 text-[var(--primary-text)]" aria-hidden="true" />
               <span>{t("dashboard.healthScoreTitle")}</span>
             </h2>
             {healthScore.status === "insufficient_data" ? (
@@ -163,7 +163,7 @@ export function CampusHealthScoreCard({
                 className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
               >
                 <span className="block text-[11px] text-[var(--text-secondary)]">{pt.period}</span>
-                <span className="font-bold text-[var(--primary)]">{pt.score} / 100</span>
+                <span className="font-bold text-[var(--primary-text)]">{pt.score} / 100</span>
               </div>
             ))}
           </div>

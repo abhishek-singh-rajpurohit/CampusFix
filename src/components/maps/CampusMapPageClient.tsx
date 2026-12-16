@@ -235,7 +235,7 @@ export function CampusMapPageClient({
                       >
                         <span>{b.building_name}</span>
                         {b.building_code && (
-                          <span className="font-mono text-[11px] text-[var(--primary)]">
+                          <span className="font-mono text-[11px] text-[var(--primary-text)]">
                             {b.building_code}
                           </span>
                         )}
@@ -327,7 +327,7 @@ export function CampusMapPageClient({
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
           <span>{t("mapPage.privacyNote")}</span>
-          {geocodeMsg && <span className="font-medium text-[var(--primary)]">{geocodeMsg}</span>}
+          {geocodeMsg && <span className="font-medium text-[var(--primary-text)]">{geocodeMsg}</span>}
         </div>
       </Card>
 
@@ -347,7 +347,7 @@ export function CampusMapPageClient({
             <Card key={issue.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[var(--primary)]">
+                  <span className="font-mono text-xs font-bold text-[var(--primary-text)]">
                     {issue.reference_number}
                   </span>
                   <StatusBadge status={issue.status} label={t(`statuses.${issue.status}`)} />
