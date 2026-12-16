@@ -30,52 +30,35 @@ export async function getLandingMetrics(): Promise<LandingMetrics> {
     };
   }
 
-  const [
-    { count: reportedCount },
-    { count: resolvedCount },
-    { data: resolvedRows },
-    { data: contributorRows },
-  ] = await Promise.all([
-    supabase.from("issues").select("id", { count: "exact", head: true }),
-    supabase
-      .from("issues")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "resolved"),
-    supabase
-      .from("issues")
-      .select("created_at, resolved_at")
-      .eq("status", "resolved")
-      .not("resolved_at", "is", null)
-      .limit(200),
-    supabase.from("issues").select("reporter_id").limit(500),
-  ]);
+  const { data: rpcData, error: rpcError } = await supabase
+    .rpc("get_public_campus_stats")
+    .maybeSingle();
 
-  let avgResolutionHours: number | null = null;
-  if (resolvedRows && resolvedRows.length > 0) {
-    const durations = resolvedRows
-      .map((r) => {
-        const start = new Date(r.created_at).getTime();
-        const end = new Date(r.resolved_at as string).getTime();
-        return end > start ? (end - start) / 3600000 : null;
-      })
-      .filter((v): v is number => v !== null);
-
-    if (durations.length > 0) {
-      avgResolutionHours =
-        Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10;
-    }
+  if (!rpcError && rpcData) {
+    const row = rpcData as {
+      reported_count?: number;
+      resolved_count?: number;
+      avg_resolution_hours?: number | null;
+      contributor_count?: number;
+    };
+    return {
+      configured: true,
+      reportedCount: Number(row.reported_count ?? 0),
+      resolvedCount: Number(row.resolved_count ?? 0),
+      avgResolutionHours:
+        row.avg_resolution_hours !== null && row.avg_resolution_hours !== undefined
+          ? Number(row.avg_resolution_hours)
+          : null,
+      contributorCount: Number(row.contributor_count ?? 0),
+    };
   }
-
-  const distinctContributors = new Set(
-    (contributorRows ?? []).map((row) => row.reporter_id).filter(Boolean)
-  ).size;
 
   return {
     configured: true,
-    reportedCount: reportedCount ?? 0,
-    resolvedCount: resolvedCount ?? 0,
-    avgResolutionHours,
-    contributorCount: distinctContributors,
+    reportedCount: 0,
+    resolvedCount: 0,
+    avgResolutionHours: null,
+    contributorCount: 0,
   };
 }
 

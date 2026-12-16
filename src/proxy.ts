@@ -8,6 +8,9 @@ const PROTECTED_PREFIXES = [
   "/my-reports",
   "/notifications",
   "/settings",
+  "/explore",
+  "/issues",
+  "/map",
   "/admin",
   "/staff",
 ];

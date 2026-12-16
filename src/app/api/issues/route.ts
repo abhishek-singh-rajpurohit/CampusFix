@@ -26,8 +26,32 @@ const createIssueSchema = z.object({
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const supabase = await createServerSupabaseClient();
-  const userRes = supabase ? await supabase.auth.getUser() : null;
-  const currentUserId = userRes?.data.user?.id ?? null;
+  if (!supabase) {
+    return NextResponse.json({ issues: [], total: 0, configured: false });
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Institution membership required to view campus issues." },
+      { status: 401 }
+    );
+  }
+  const { data: roleRow } = await supabase
+    .from("user_roles")
+    .select("institution_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!roleRow?.institution_id) {
+    return NextResponse.json(
+      { error: "Verified institution membership required." },
+      { status: 403 }
+    );
+  }
+
+  const currentUserId = user.id;
 
   const sortParam = searchParams.get("sort");
   const sort =

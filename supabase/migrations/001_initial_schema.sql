@@ -335,6 +335,31 @@ as $$
   limit 5;
 $$;
 
+-- Public aggregated non-sensitive statistics RPC (for public landing & analytics without exposing individual issues)
+create or replace function public.get_public_campus_stats()
+returns table (
+  reported_count bigint,
+  resolved_count bigint,
+  avg_resolution_hours double precision,
+  contributor_count bigint
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    count(*)::bigint as reported_count,
+    count(*) filter (where status = 'resolved')::bigint as resolved_count,
+    round(
+      avg(extract(epoch from (resolved_at - created_at)) / 3600.0)
+      filter (where status = 'resolved' and resolved_at is not null)::numeric,
+      1
+    )::double precision as avg_resolution_hours,
+    count(distinct reporter_id)::bigint as contributor_count
+  from public.issues;
+$$;
+
 -- Enable Row Level Security across all tables
 alter table public.institutions enable row level security;
 alter table public.departments enable row level security;
@@ -352,11 +377,15 @@ alter table public.notifications enable row level security;
 alter table public.feedback enable row level security;
 alter table public.contact_submissions enable row level security;
 
--- Public read access to reference tables
+-- Public read access to non-sensitive reference tables; locations restricted to authenticated institution members
 create policy "Public read institutions" on public.institutions for select using (true);
 create policy "Public read departments" on public.departments for select using (true);
 create policy "Public read categories" on public.categories for select using (true);
-create policy "Public read locations" on public.locations for select using (true);
+create policy "Institution members read locations" on public.locations
+  for select using (
+    auth.uid() is not null
+    and institution_id = public.current_user_institution()
+  );
 
 create policy "Admins manage locations" on public.locations
   for all using (public.current_user_role() = 'admin')
@@ -366,8 +395,15 @@ create policy "Admins manage categories" on public.categories
   for all using (public.current_user_role() = 'admin')
   with check (public.current_user_role() = 'admin');
 
--- Profiles policies
-create policy "Public view profile display names" on public.profiles for select using (true);
+-- Profiles policies (authenticated institution members only)
+create policy "Institution members read profile names" on public.profiles
+  for select using (
+    auth.uid() = id
+    or (
+      auth.uid() is not null
+      and institution_id = public.current_user_institution()
+    )
+  );
 create policy "Users update own profile" on public.profiles
   for update using (auth.uid() = id)
   with check (auth.uid() = id);
@@ -376,48 +412,95 @@ create policy "Users update own profile" on public.profiles
 create policy "Users read own role" on public.user_roles
   for select using (auth.uid() = user_id or public.current_user_role() = 'admin');
 
--- Issues policies
-create policy "Anyone can view non-rejected or own issues" on public.issues
+-- Issues policies (strictly restricted to verified institution members; staff see assigned or own)
+create policy "Authorized institution members read issues" on public.issues
   for select using (
-    status <> 'rejected'
-    or reporter_id = auth.uid()
-    or public.current_user_role() in ('admin', 'staff')
+    auth.uid() is not null
+    and institution_id = public.current_user_institution()
+    and (
+      (
+        public.current_user_role() = 'admin'
+      )
+      or (
+        public.current_user_role() = 'staff'
+        and (
+          reporter_id = auth.uid()
+          or exists (
+            select 1 from public.issue_assignments ia
+            where ia.issue_id = issues.id and ia.assigned_to = auth.uid()
+          )
+        )
+      )
+      or (
+        public.current_user_role() = 'student'
+        and (status <> 'rejected' or reporter_id = auth.uid())
+      )
+    )
   );
 
-create policy "Authenticated users create issues as self" on public.issues
+create policy "Authenticated institution members create issues as self" on public.issues
   for insert with check (
     auth.uid() = reporter_id
+    and institution_id = public.current_user_institution()
     and status = 'submitted'
   );
 
 create policy "Admin or assigned staff or reporter updates issues" on public.issues
   for update using (
-    public.current_user_role() = 'admin'
-    or (
-      public.current_user_role() = 'staff'
-      and exists (
-        select 1 from public.issue_assignments ia
-        where ia.issue_id = issues.id and ia.assigned_to = auth.uid()
+    auth.uid() is not null
+    and institution_id = public.current_user_institution()
+    and (
+      public.current_user_role() = 'admin'
+      or (
+        public.current_user_role() = 'staff'
+        and exists (
+          select 1 from public.issue_assignments ia
+          where ia.issue_id = issues.id and ia.assigned_to = auth.uid()
+        )
       )
+      or reporter_id = auth.uid()
     )
-    or reporter_id = auth.uid()
   );
 
--- Issue images policies
-create policy "Anyone can view issue images" on public.issue_images for select using (true);
+-- Issue images policies (institution-scoped)
+create policy "Institution members read issue images" on public.issue_images
+  for select using (
+    auth.uid() is not null
+    and exists (
+      select 1 from public.issues i
+      where i.id = issue_images.issue_id
+        and i.institution_id = public.current_user_institution()
+    )
+  );
 create policy "Authenticated users upload own issue images" on public.issue_images
   for insert with check (auth.uid() = uploaded_by);
 
--- Issue votes policies
-create policy "Anyone can view votes" on public.issue_votes for select using (true);
+-- Issue votes policies (institution-scoped)
+create policy "Institution members read votes" on public.issue_votes
+  for select using (
+    auth.uid() is not null
+    and exists (
+      select 1 from public.issues i
+      where i.id = issue_votes.issue_id
+        and i.institution_id = public.current_user_institution()
+    )
+  );
 create policy "Authenticated users vote once" on public.issue_votes
   for insert with check (auth.uid() = user_id);
 create policy "Users remove own vote" on public.issue_votes
   for delete using (auth.uid() = user_id);
 
--- Comments policies
-create policy "Anyone can read visible comments" on public.comments
-  for select using (not is_moderated or public.current_user_role() = 'admin' or user_id = auth.uid());
+-- Comments policies (institution-scoped)
+create policy "Institution members read visible comments" on public.comments
+  for select using (
+    auth.uid() is not null
+    and exists (
+      select 1 from public.issues i
+      where i.id = comments.issue_id
+        and i.institution_id = public.current_user_institution()
+    )
+    and (not is_moderated or public.current_user_role() = 'admin' or user_id = auth.uid())
+  );
 create policy "Authenticated users post comments" on public.comments
   for insert with check (auth.uid() = user_id);
 create policy "Admins moderate comments" on public.comments
@@ -427,14 +510,22 @@ create policy "Admins moderate comments" on public.comments
 create policy "Staff and admins view assignments" on public.issue_assignments
   for select using (
     assigned_to = auth.uid()
-    or public.current_user_role() in ('admin', 'staff')
+    or public.current_user_role() = 'admin'
   );
 create policy "Admins manage assignments" on public.issue_assignments
   for all using (public.current_user_role() = 'admin')
   with check (public.current_user_role() = 'admin');
 
--- History policies
-create policy "Anyone can read issue history" on public.issue_history for select using (true);
+-- History policies (institution-scoped)
+create policy "Institution members read issue history" on public.issue_history
+  for select using (
+    auth.uid() is not null
+    and exists (
+      select 1 from public.issues i
+      where i.id = issue_history.issue_id
+        and i.institution_id = public.current_user_institution()
+    )
+  );
 create policy "Authenticated users record history" on public.issue_history
   for insert with check (auth.uid() is not null);
 
@@ -446,8 +537,16 @@ create policy "Users mark own notifications read" on public.notifications
 create policy "Authenticated users create notifications" on public.notifications
   for insert with check (auth.uid() is not null);
 
--- Feedback policies
-create policy "Anyone can read feedback" on public.feedback for select using (true);
+-- Feedback policies (institution-scoped)
+create policy "Institution members read feedback" on public.feedback
+  for select using (
+    auth.uid() is not null
+    and exists (
+      select 1 from public.issues i
+      where i.id = feedback.issue_id
+        and i.institution_id = public.current_user_institution()
+    )
+  );
 create policy "Authenticated reporters submit feedback" on public.feedback
   for insert with check (auth.uid() = user_id);
 
@@ -475,3 +574,11 @@ with check (bucket_id = 'issue-evidence');
 create policy "Authenticated or signed access to issue evidence"
 on storage.objects for select to authenticated
 using (bucket_id = 'issue-evidence');
+
+-- Enable Realtime replication for live multi-session synchronization
+do $$
+begin
+  alter publication supabase_realtime add table public.issues, public.issue_assignments, public.issue_history, public.comments, public.notifications;
+exception when others then
+  null;
+end $$;
