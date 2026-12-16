@@ -71,15 +71,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const { error: updateErr } = await supabase
-      .from("issues")
-      .update({ status: input.status })
-      .eq("id", input.issueId);
-
-    if (updateErr) {
-      return NextResponse.json({ error: updateErr.message }, { status: 500 });
-    }
-
     const validPaths = input.resolutionPaths.filter((p) => p.startsWith(`${auth.userId}/`));
     if (validPaths.length > 0) {
       await supabase.from("issue_images").insert(
@@ -99,6 +90,15 @@ export async function POST(request: Request) {
       changed_by: auth.userId,
       note: input.note,
     });
+
+    const { error: updateErr } = await supabase
+      .from("issues")
+      .update({ status: input.status })
+      .eq("id", input.issueId);
+
+    if (updateErr) {
+      return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    }
 
     if (input.status === "in_progress") {
       await supabase.from("notifications").insert({

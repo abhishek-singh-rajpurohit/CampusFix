@@ -50,8 +50,8 @@ test.describe("Authenticated 4-Session Live Demo Lifecycle, Duplicate Detection 
       await page.goto("/login");
       await page.getByLabel(/email address/i).fill(email);
       await page.getByLabel(/^password$/i).fill(password);
-      await page.getByRole("button", { name: /sign in/i }).click();
-      await expect(page).not.toHaveURL(/\/login/);
+      await page.locator('form button[type="submit"]').click();
+      await expect(page).not.toHaveURL(/\/login/, { timeout: 15000 });
     }
 
     await Promise.all([
@@ -98,7 +98,9 @@ test.describe("Authenticated 4-Session Live Demo Lifecycle, Duplicate Detection 
     await studentAPage.getByRole("button", { name: /continue/i }).click();
     await studentAPage.getByRole("button", { name: /submit campus report/i }).click();
 
-    await expect(studentAPage.getByText(/report submitted successfully/i)).toBeVisible({
+    await expect(
+      studentAPage.getByRole("heading", { name: /report submitted successfully/i })
+    ).toBeVisible({
       timeout: 15000,
     });
     const refText = await studentAPage.locator("strong.font-mono").innerText();
@@ -106,6 +108,7 @@ test.describe("Authenticated 4-Session Live Demo Lifecycle, Duplicate Detection 
 
     // Verify DB persistence after reload
     await studentAPage.getByRole("link", { name: /track issue/i }).click();
+    await expect(studentAPage).toHaveURL(new RegExp(`/issues/${refText}`), { timeout: 15000 });
     await studentAPage.reload();
     await expect(studentAPage.locator("h1")).toContainText(issueTitle);
 
@@ -139,6 +142,7 @@ test.describe("Authenticated 4-Session Live Demo Lifecycle, Duplicate Detection 
     await expect(adminPage.getByText(refText)).toBeVisible({ timeout: 15000 });
     const row = adminPage.locator("tr", { hasText: refText });
     await row.getByRole("button", { name: /^review$/i }).click();
+    await expect(row.getByRole("button", { name: /^review$/i })).toBeHidden({ timeout: 10000 });
     await row.getByRole("button", { name: /manage/i }).click();
 
     const dialog = adminPage.getByRole("dialog");
@@ -147,14 +151,18 @@ test.describe("Authenticated 4-Session Live Demo Lifecycle, Duplicate Detection 
     await dialog.locator("select").nth(2).selectOption({ label: "IT Maintenance Officer" });
     await dialog.locator("select").nth(3).selectOption("high");
     await dialog.getByRole("button", { name: /save assignment/i }).click();
+    await expect(dialog).toBeHidden({ timeout: 15000 });
 
     // Stage 4: Staff sees assigned ticket automatically, starts work, uploads completion image
     await expect(staffPage.getByText(refText)).toBeVisible({ timeout: 15000 });
-    const staffCard = staffPage.locator("div", { hasText: refText }).first();
+    const staffCard = staffPage.locator(".grid > div", { hasText: refText }).first();
     await staffCard
       .getByLabel(new RegExp(`Progress note for ${refText}`, "i"))
       .fill("Classroom projector inspection is underway.");
     await staffCard.getByRole("button", { name: /start work/i }).click();
+    await expect(staffCard.getByRole("button", { name: /start work/i })).toBeHidden({
+      timeout: 15000,
+    });
 
     await expect(studentAPage.getByText(/in progress/i).first()).toBeVisible({
       timeout: 15000,
@@ -165,13 +173,15 @@ test.describe("Authenticated 4-Session Live Demo Lifecycle, Duplicate Detection 
       .getByLabel(/work summary/i)
       .fill("Projector display functionality has been restored and tested.");
     await staffPage.locator('input[type="file"]').setInputFiles(afterImage);
+    await expect(staffPage.getByText(/projector-after/i)).toBeVisible({ timeout: 10000 });
     await staffPage.getByRole("button", { name: /request reporter verification/i }).last().click();
+    await expect(staffPage.getByLabel(/work summary/i)).toBeHidden({ timeout: 15000 });
 
     // Stage 5: Original Student A uses Before/After Slider and verifies resolution
     await expect(
       studentAPage.getByText(/Your reported issue has been addressed\. Please verify the resolution\./i)
     ).toBeVisible({ timeout: 15000 });
-    await expect(studentAPage.getByRole("slider")).toBeVisible();
+    await expect(studentAPage.getByRole("slider")).toBeVisible({ timeout: 15000 });
     await studentAPage.getByRole("button", { name: /yes, the issue is resolved/i }).click();
     await expect(studentAPage.getByText(/Resolution verified by original reporter/i)).toBeVisible();
 

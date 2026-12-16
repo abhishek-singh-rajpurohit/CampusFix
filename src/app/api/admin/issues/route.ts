@@ -20,7 +20,7 @@ const adminPatchSchema = z.object({
     ])
     .optional(),
   priority: z.enum(["low", "medium", "high", "critical"]).optional(),
-  departmentId: z.string().uuid().optional().nullable(),
+  departmentId: z.guid().optional().nullable(),
   assignedStaffId: z.string().uuid().optional().nullable(),
   dueDate: z.string().optional().nullable(),
   note: z.string().trim().max(1000).optional(),

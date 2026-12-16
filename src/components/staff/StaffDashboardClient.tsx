@@ -63,6 +63,7 @@ export function StaffDashboardClient({
   const [note, setNote] = useState("");
   const [startNotes, setStartNotes] = useState<Record<string, string>>({});
   const [completionFile, setCompletionFile] = useState<File | null>(null);
+  const [compressing, setCompressing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const filtered = useMemo(() => {
@@ -84,8 +85,13 @@ export function StaffDashboardClient({
       pushToast(err, "error");
       return;
     }
-    const compressed = await compressImageForUpload(raw);
-    setCompletionFile(compressed);
+    setCompressing(true);
+    try {
+      const compressed = await compressImageForUpload(raw);
+      setCompletionFile(compressed);
+    } finally {
+      setCompressing(false);
+    }
   }
 
   async function updateProgress(
@@ -335,7 +341,7 @@ export function StaffDashboardClient({
               </Button>
               <Button
                 variant="primary"
-                disabled={submitting}
+                disabled={submitting || compressing}
                 onClick={() => updateProgress(selectedIssue, "awaiting_verification")}
               >
                 {submitting ? t("common.loading") : t("staff.requestVerification")}

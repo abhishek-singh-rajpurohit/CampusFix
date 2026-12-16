@@ -15,7 +15,7 @@ const categorySchema = z.object({
   type: z.literal("category"),
   nameEn: z.string().trim().min(2).max(80),
   nameHi: z.string().trim().min(2).max(80),
-  departmentId: z.string().uuid().optional().nullable(),
+  departmentId: z.guid().optional().nullable(),
 });
 
 export async function POST(request: Request) {

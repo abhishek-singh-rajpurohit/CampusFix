@@ -31,21 +31,23 @@ export function useCampusRealtime(options: {
     onChangeRef.current = options.onChange;
   }, [options.onChange]);
 
+  const userId = user?.id ?? null;
   const tablesKey = options.tables.join(",");
   const enabled = options.enabled ?? true;
-  const shouldConnect = Boolean(configured && user && enabled && !lowDataMode);
-  const fallbackMs = options.fallbackIntervalMs ?? 12000;
+  const shouldConnect = Boolean(configured && userId && enabled && !lowDataMode);
+  const fallbackMs = options.fallbackIntervalMs ?? 8000;
 
   useEffect(() => {
-    if (!shouldConnect || !user) return;
+    if (!shouldConnect || !userId) return;
 
     const supabase = createBrowserSupabaseClient();
     if (!supabase) return;
 
-    const channelName = `campusfix-${tablesKey}-${user.id.slice(0, 8)}`;
+    const tableList = tablesKey.split(",").filter(Boolean);
+    const channelName = `campusfix-${tablesKey}-${userId.slice(0, 8)}`;
     const channel = supabase.channel(channelName);
 
-    for (const table of options.tables) {
+    for (const table of tableList) {
       channel.on(
         "postgres_changes",
         {
@@ -76,18 +78,19 @@ export function useCampusRealtime(options: {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [shouldConnect, user, tablesKey, options.filter, options.tables]);
+  }, [shouldConnect, userId, tablesKey, options.filter]);
 
   // Lightweight automatic polling fallback if Realtime is reconnecting or unavailable
   useEffect(() => {
     if (!shouldConnect || connStatus === "live") return;
+    const primaryTable = tablesKey.split(",")[0] ?? "issues";
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
-        onChangeRef.current({ table: options.tables[0] ?? "issues", eventType: "POLL" });
+        onChangeRef.current({ table: primaryTable, eventType: "POLL" });
       }
     }, fallbackMs);
     return () => window.clearInterval(timer);
-  }, [shouldConnect, connStatus, fallbackMs, options.tables]);
+  }, [shouldConnect, connStatus, fallbackMs, tablesKey]);
 
   return shouldConnect ? connStatus : "offline";
 }

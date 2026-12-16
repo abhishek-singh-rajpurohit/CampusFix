@@ -74,8 +74,19 @@ export function IssueDetailClient({
   const { pushToast } = useToast();
   const router = useRouter();
 
-  const [voteCount, setVoteCount] = useState(issue.vote_count);
-  const [hasVoted, setHasVoted] = useState(Boolean(issue.has_voted));
+  const [voteOverride, setVoteOverride] = useState<{
+    count: number;
+    voted: boolean;
+    serverCount: number;
+  } | null>(null);
+  const voteCount =
+    voteOverride && voteOverride.serverCount === issue.vote_count
+      ? voteOverride.count
+      : issue.vote_count;
+  const hasVoted =
+    voteOverride && voteOverride.serverCount === issue.vote_count
+      ? voteOverride.voted
+      : Boolean(issue.has_voted);
   const [localComments, setLocalComments] = useState<IssueComment[]>([]);
   const comments = [...initialComments, ...localComments.filter((lc) => !initialComments.some((ic) => ic.id === lc.id))];
 
@@ -128,8 +139,11 @@ export function IssueDetailClient({
     const res = await fetch(`/api/issues/${issue.id}/vote`, { method: "POST" });
     const data = (await res.json()) as { voted?: boolean; vote_count?: number };
     if (res.ok) {
-      setHasVoted(Boolean(data.voted));
-      setVoteCount(data.vote_count ?? voteCount);
+      setVoteOverride({
+        voted: Boolean(data.voted),
+        count: data.vote_count ?? voteCount,
+        serverCount: issue.vote_count,
+      });
     }
   }
 

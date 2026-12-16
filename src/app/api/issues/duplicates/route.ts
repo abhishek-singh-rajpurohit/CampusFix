@@ -4,8 +4,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const duplicateSchema = z.object({
   title: z.string().trim().min(3),
-  categoryId: z.string().uuid().optional().nullable(),
-  locationId: z.string().uuid().optional().nullable(),
+  categoryId: z.guid().optional().nullable(),
+  locationId: z.guid().optional().nullable(),
   roomNumber: z.string().trim().max(50).optional().nullable(),
 });
 

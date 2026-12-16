@@ -11,8 +11,8 @@ const createIssueSchema = z.object({
     .trim()
     .min(15, "Description must be at least 15 characters")
     .max(4000),
-  categoryId: z.string().uuid("Select a valid category"),
-  locationId: z.string().uuid("Select a valid building").optional().nullable(),
+  categoryId: z.guid("Select a valid category"),
+  locationId: z.guid("Select a valid building").optional().nullable(),
   floor: z.string().trim().max(50).optional().nullable(),
   roomNumber: z.string().trim().max(50).optional().nullable(),
   landmark: z.string().trim().max(120).optional().nullable(),
