@@ -16,7 +16,7 @@ test.describe("CampusFix Core UI, i18n, Accessibility & Responsiveness", () => {
   test("Landing page renders, switches EN/HI, toggles accessibility, and passes axe WCAG AA", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("h1")).toContainText("Real change.");
 
     // Language switch in navbar
@@ -58,7 +58,7 @@ test.describe("CampusFix Core UI, i18n, Accessibility & Responsiveness", () => {
   for (const vp of VIEWPORTS) {
     test(`No horizontal overflow at ${vp.name} (${vp.width}px)`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto("/");
+      await page.goto("/", { waitUntil: "networkidle" });
       const hasOverflow = await page.evaluate(() => {
         return document.documentElement.scrollWidth > document.documentElement.clientWidth;
       });
@@ -82,9 +82,25 @@ test.describe("CampusFix Core UI, i18n, Accessibility & Responsiveness", () => {
   test("Landing page hides real campus issue feed from unauthenticated public visitors", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await expect(
       page.getByText(/Campus reports are private to verified institution members/i)
     ).toBeVisible();
+  });
+
+  test("Protected routes redirect guests to login and private APIs return 401", async ({
+    page,
+    request,
+  }) => {
+    for (const protectedPath of ["/dashboard", "/report", "/explore", "/map", "/admin", "/staff"]) {
+      await page.goto(protectedPath);
+      await expect(page).toHaveURL(/\/login/);
+    }
+
+    const issuesRes = await request.get("/api/issues");
+    expect(issuesRes.status()).toBe(401);
+
+    const exportRes = await request.get("/api/admin/export");
+    expect(exportRes.status()).toBe(401);
   });
 });

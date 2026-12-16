@@ -18,6 +18,9 @@ export default async function MyReportsPage() {
   if (configured && !auth) {
     redirect("/login?next=/my-reports");
   }
+  if (configured && auth && auth.membershipStatus !== "verified") {
+    redirect("/pending-verification");
+  }
 
   const res = auth
     ? await getIssuesList({ reporterId: auth.userId, limit: 50, currentUserId: auth.userId })

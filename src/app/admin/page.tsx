@@ -26,20 +26,41 @@ export default async function AdminPage() {
   ]);
 
   let staffMembers: Array<{ id: string; full_name: string }> = [];
+  let initialMembers: Array<{
+    user_id: string;
+    full_name: string;
+    role: string;
+    membership_status: string;
+  }> = [];
+
   const supabase = await createServerSupabaseClient();
   if (supabase) {
-    const { data: staffRoles } = await supabase
+    const { data: allRoles } = await supabase
       .from("user_roles")
-      .select("user_id")
-      .in("role", ["staff", "admin"]);
-    const ids = (staffRoles ?? []).map((r) => r.user_id);
-    if (ids.length > 0) {
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, full_name")
-        .in("id", ids);
-      staffMembers = profiles ?? [];
-    }
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    const allIds = (allRoles ?? []).map((r) => r.user_id);
+    const { data: profiles } =
+      allIds.length > 0
+        ? await supabase.from("profiles").select("id, full_name").in("id", allIds)
+        : { data: [] };
+
+    const nameMap = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
+    initialMembers = (allRoles ?? []).map((r) => ({
+      user_id: r.user_id,
+      full_name: nameMap.get(r.user_id) || "Campus User",
+      role: r.role,
+      membership_status:
+        (r as { membership_status?: string }).membership_status ?? "verified",
+    }));
+
+    staffMembers = (allRoles ?? [])
+      .filter((r) => r.role === "staff" || r.role === "admin")
+      .map((r) => ({
+        id: r.user_id,
+        full_name: nameMap.get(r.user_id) || "Maintenance Staff",
+      }));
   }
 
   return (
@@ -50,6 +71,7 @@ export default async function AdminPage() {
         staffMembers={staffMembers}
         locations={refData.locations}
         categories={refData.categories}
+        initialMembers={initialMembers}
       />
     </DashboardShell>
   );

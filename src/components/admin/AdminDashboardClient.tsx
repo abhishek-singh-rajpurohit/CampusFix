@@ -30,18 +30,27 @@ interface StaffMember {
   full_name: string;
 }
 
+interface InstitutionMember {
+  user_id: string;
+  full_name: string;
+  role: string;
+  membership_status: string;
+}
+
 export function AdminDashboardClient({
   issues: initialIssues,
   departments,
   staffMembers,
   locations: initialLocations,
   categories: initialCategories,
+  initialMembers = [],
 }: {
   issues: IssueSummary[];
   departments: Department[];
   staffMembers: StaffMember[];
   locations: CampusLocation[];
   categories: Category[];
+  initialMembers?: InstitutionMember[];
 }) {
   const { locale, t } = useTranslation();
   const { pushToast } = useToast();
@@ -64,6 +73,7 @@ export function AdminDashboardClient({
   });
   const [locations, setLocations] = useState<CampusLocation[]>(initialLocations);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [members, setMembers] = useState<InstitutionMember[]>(initialMembers);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -224,6 +234,28 @@ export function AdminDashboardClient({
     setNewCatEn("");
     setNewCatHi("");
     pushToast("Category added.", "success");
+  }
+
+  async function updateMemberStatus(
+    userId: string,
+    membershipStatus: "verified" | "rejected"
+  ) {
+    const res = await fetch("/api/admin/members", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, membershipStatus }),
+    });
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      pushToast(d.error || t("common.errorGeneric"), "error");
+      return;
+    }
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.user_id === userId ? { ...m, membership_status: membershipStatus } : m
+      )
+    );
+    pushToast(`Membership marked ${membershipStatus}.`, "success");
   }
 
   return (
@@ -511,6 +543,48 @@ export function AdminDashboardClient({
             <Button variant="primary" disabled={saving} onClick={saveAssignment}>
               {saving ? t("common.loading") : t("admin.saveChanges")}
             </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Pending Institution Membership Verification */}
+      {members.some((m) => m.membership_status === "pending") && (
+        <Card className="space-y-4 p-5">
+          <h2 className="text-base font-bold text-[var(--text)]">
+            Pending Institution Membership Verification
+          </h2>
+          <div className="space-y-2">
+            {members
+              .filter((m) => m.membership_status === "pending")
+              .map((m) => (
+                <div
+                  key={m.user_id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-semibold text-[var(--text)]">{m.full_name}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Role: {m.role} · Status: {m.membership_status}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => updateMemberStatus(m.user_id, "verified")}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => updateMemberStatus(m.user_id, "rejected")}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                </div>
+              ))}
           </div>
         </Card>
       )}

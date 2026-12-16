@@ -119,13 +119,13 @@ interface RawIssueRow {
 export function mapIssueRow(
   row: RawIssueRow,
   currentUserId?: string | null,
-  supabaseUrl?: string
+  signedThumbnailMap?: Map<string, string>
 ): IssueSummary {
   const votes = row.issue_votes ?? [];
   const reportImg = (row.issue_images ?? []).find((img) => img.image_type === "report");
   const thumbnailUrl =
-    reportImg && supabaseUrl
-      ? `${supabaseUrl}/storage/v1/object/public/issue-evidence/${reportImg.storage_path}`
+    reportImg && signedThumbnailMap
+      ? signedThumbnailMap.get(reportImg.storage_path) ?? null
       : null;
 
   return {
@@ -229,9 +229,29 @@ export async function getIssuesList(options?: {
     return { issues: [], total: 0, configured: true };
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  let mapped = (data as unknown as RawIssueRow[]).map((row) =>
-    mapIssueRow(row, options?.currentUserId, supabaseUrl)
+  const rawRows = data as unknown as RawIssueRow[];
+  const thumbPaths = Array.from(
+    new Set(
+      rawRows
+        .map((r) => (r.issue_images ?? []).find((img) => img.image_type === "report")?.storage_path)
+        .filter((p): p is string => Boolean(p))
+    )
+  );
+
+  const signedThumbnailMap = new Map<string, string>();
+  if (thumbPaths.length > 0) {
+    const { data: signedUrls } = await supabase.storage
+      .from("issue-evidence")
+      .createSignedUrls(thumbPaths, 3600);
+    for (const item of signedUrls ?? []) {
+      if (item.path && item.signedUrl) {
+        signedThumbnailMap.set(item.path, item.signedUrl);
+      }
+    }
+  }
+
+  let mapped = rawRows.map((row) =>
+    mapIssueRow(row, options?.currentUserId, signedThumbnailMap)
   );
 
   if (options?.sort === "supported") {
@@ -285,8 +305,7 @@ export async function getIssueByIdOrRef(
   }
 
   const raw = issueRow as unknown as RawIssueRow;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const mappedIssue = mapIssueRow(raw, currentUserId, supabaseUrl);
+  const mappedIssue = mapIssueRow(raw, currentUserId);
 
   const [{ data: imagesRows }, { data: historyRows }, { data: commentRows }, { data: relatedRows }] =
     await Promise.all([
@@ -355,7 +374,7 @@ export async function getIssueByIdOrRef(
   }));
 
   const related = ((relatedRows as unknown as RawIssueRow[]) ?? []).map((r) =>
-    mapIssueRow(r, currentUserId, supabaseUrl)
+    mapIssueRow(r, currentUserId)
   );
 
   return { issue: mappedIssue, images, history, comments, related };

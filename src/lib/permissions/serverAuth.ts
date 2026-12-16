@@ -1,3 +1,7 @@
+import {
+  resolveEffectiveMembershipStatus,
+  type MembershipStatus,
+} from "@/lib/permissions/institution";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Profile, UserRole } from "@/types/campusfix";
 
@@ -5,6 +9,7 @@ export interface AuthenticatedContext {
   userId: string;
   email: string | undefined;
   role: UserRole;
+  membershipStatus: MembershipStatus;
   profile: Profile | null;
 }
 
@@ -20,7 +25,7 @@ export async function getCurrentUserWithRole(): Promise<AuthenticatedContext | n
   if (error || !user) return null;
 
   const [{ data: roleRow }, { data: profileRow }] = await Promise.all([
-    supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle(),
+    supabase.from("user_roles").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
   ]);
 
@@ -29,10 +34,20 @@ export async function getCurrentUserWithRole(): Promise<AuthenticatedContext | n
       ? roleRow.role
       : "student";
 
+  const dbMembershipStatus =
+    (roleRow as { membership_status?: string } | null)?.membership_status ?? null;
+
+  const membershipStatus = resolveEffectiveMembershipStatus({
+    dbMembershipStatus,
+    email: user.email,
+    role,
+  });
+
   return {
     userId: user.id,
     email: user.email,
     role,
+    membershipStatus,
     profile: (profileRow as Profile | null) ?? null,
   };
 }

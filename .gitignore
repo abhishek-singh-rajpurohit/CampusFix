@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (keep .env.example in git)
 .env*
 !.env.example
+.seed-credentials.local*
 
 # test artifacts
 /playwright-report/

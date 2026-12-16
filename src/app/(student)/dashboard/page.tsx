@@ -16,6 +16,9 @@ export default async function DashboardPage() {
   if (configured && !auth) {
     redirect("/login?next=/dashboard");
   }
+  if (configured && auth && auth.membershipStatus !== "verified") {
+    redirect("/pending-verification");
+  }
 
   let supportedCount = 0;
   if (auth) {

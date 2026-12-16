@@ -26,13 +26,13 @@
 4. **Configurable Map & Geocoding Architecture (`src/lib/maps/geocoding.ts`, `src/components/maps/CampusLeafletMap.tsx`):**
    - Configurable `GeocodingProvider` interface prioritizing **MapTiler** or **LocationIQ** when configured (`GEOCODING_API_PROVIDER`, `GEOCODING_API_KEY`), with database-driven campus building/landmark autocomplete and graceful fallback when external geocoding is unavailable.
    - Interactive marker clustering, building-based filtering, preview popups, accessible list alternative, and provider attribution.
-5. **Privacy & Institution-Scoped Authorization (`src/proxy.ts`, `supabase/migrations/001_initial_schema.sql`):**
-   - Public visitors see only `/`, `/about`, `/help`, `/contact`, `/privacy`, aggregated non-sensitive statistics (`get_public_campus_stats()`), and clearly labeled illustrative previews.
-   - Real campus issue details, photos, comments, and precise building coordinates require authenticated institution membership (`institution_id` check).
+5. **Privacy & Institution-Scoped Authorization (`src/proxy.ts`, `supabase/migrations/001_initial_schema.sql`, `002_institution_membership_verification.sql`, `src/lib/permissions/institution.ts`):**
+   - Public visitors see only `/`, `/about`, `/help`, `/contact`, `/privacy`, `/analytics` (aggregated non-sensitive statistics), and clearly labeled illustrative previews.
+   - Real campus issue details, photos, comments, and precise building coordinates require authenticated & verified institution membership (`membership_status = 'verified'` / approved institutional domain; unverified signups route to `/pending-verification` until approved via `/admin`).
    - Staff access is restricted to their assigned tickets; public signup grants `student` role only.
 6. **Secure Development Demo Environment (`scripts/seed-dev.mjs`, `supabase/seed.sql`):**
-   - Isolated fictional institution, 8 buildings, 6 departments, 36 realistic sample issues, comments, votes, history, and demo SVG evidence illustrations.
-   - Zero embedded passwords in committed code; seed script reads `SEED_*_PASSWORD` env vars or generates random temporary credentials printed locally at runtime.
+   - Isolated fictional institution, 8 buildings, 6 departments, 36 realistic sample issues across all 8 statuses, notifications, comments, votes, history, and demo PNG evidence illustrations in private Storage.
+   - Zero embedded passwords in committed code and zero passwords printed to stdout; temporary credentials are stored locally in Git-ignored `.seed-credentials.local.json`.
 7. **Campus Health Score (`src/components/analytics/CampusHealthScoreCard.tsx`):**
    - Transparent formula (`40% Resolution Rate + 30% On-Time + 20% Satisfaction + 10% First-Time Fix`), animated SVG gauge, per-metric breakdown, historical trend chart, date-range selector, and `Insufficient data` handling.
 8. **Engineering Resilience:**

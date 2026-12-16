@@ -199,26 +199,35 @@ export async function POST(request: Request) {
       );
     }
 
-    // Notify campus administrators
-    const adminClient = createAdminSupabaseClient();
-    const notifyClient = adminClient ?? supabase;
-    const { data: adminRoles } = await notifyClient
-      .from("user_roles")
-      .select("user_id")
-      .eq("role", "admin");
+    // Notify campus administrators via secure RPC (002) or service-role client
+    const { error: rpcNotifyErr } = await supabase.rpc("notify_institution_admins", {
+      p_issue_id: inserted.id,
+      p_reference_number: inserted.reference_number,
+      p_title: input.title,
+    });
 
-    if (adminRoles && adminRoles.length > 0) {
-      await notifyClient.from("notifications").insert(
-        adminRoles.map((r) => ({
-          user_id: r.user_id,
-          issue_id: inserted.id,
-          message_key: "new_issue_reported",
-          message_parameters: {
-            reference_number: inserted.reference_number,
-            title: input.title,
-          },
-        }))
-      );
+    if (rpcNotifyErr) {
+      const adminClient = createAdminSupabaseClient();
+      if (adminClient) {
+        const { data: adminRoles } = await adminClient
+          .from("user_roles")
+          .select("user_id")
+          .eq("role", "admin");
+
+        if (adminRoles && adminRoles.length > 0) {
+          await adminClient.from("notifications").insert(
+            adminRoles.map((r) => ({
+              user_id: r.user_id,
+              issue_id: inserted.id,
+              message_key: "new_issue_reported",
+              message_parameters: {
+                reference_number: inserted.reference_number,
+                title: input.title,
+              },
+            }))
+          );
+        }
+      }
     }
 
     return NextResponse.json(

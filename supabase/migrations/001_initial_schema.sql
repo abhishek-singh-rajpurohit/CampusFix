@@ -2,7 +2,8 @@
 -- Target: Supabase PostgreSQL
 
 create extension if not exists pgcrypto;
-create extension if not exists pg_trgm;
+create extension if not exists pg_trgm with schema extensions;
+set search_path = public, extensions;
 
 -- 1. Institutions
 create table if not exists public.institutions (
@@ -308,8 +309,8 @@ returns table (
 )
 language sql
 stable
-security definer
-set search_path = public
+security invoker
+set search_path = public, extensions
 as $$
   select
     i.id,
@@ -569,11 +570,38 @@ on conflict (id) do nothing;
 
 create policy "Authenticated users upload issue evidence"
 on storage.objects for insert to authenticated
-with check (bucket_id = 'issue-evidence');
+with check (bucket_id = 'issue-evidence' and split_part(name, '/', 1) = auth.uid()::text);
 
 create policy "Authenticated or signed access to issue evidence"
 on storage.objects for select to authenticated
-using (bucket_id = 'issue-evidence');
+using (bucket_id = 'issue-evidence' and (
+  split_part(name, '/', 1) = auth.uid()::text
+  or exists (select 1 from public.issue_images img where img.storage_path = objects.name)
+));
+
+-- Explicit Data API permissions for projects without automatic table grants.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.institutions, public.categories, public.departments to anon, authenticated;
+grant insert on public.contact_submissions to anon, authenticated;
+grant select on public.profiles, public.locations, public.user_roles, public.issues,
+  public.issue_images, public.issue_votes, public.comments, public.issue_assignments,
+  public.issue_history, public.notifications, public.feedback, public.contact_submissions to authenticated;
+grant update (full_name, avatar_url, preferred_language, department_id) on public.profiles to authenticated;
+grant insert on public.issues, public.issue_images, public.issue_votes, public.comments,
+  public.issue_assignments, public.issue_history, public.notifications, public.feedback,
+  public.locations, public.categories to authenticated;
+grant update on public.issues, public.comments, public.issue_assignments, public.notifications,
+  public.locations, public.categories to authenticated;
+grant delete on public.issue_votes, public.issue_assignments, public.locations, public.categories to authenticated;
+grant usage on sequence public.issue_ref_seq to authenticated, service_role;
+grant select, insert, update, delete on public.institutions, public.departments, public.categories,
+  public.locations, public.profiles, public.user_roles, public.issues, public.issue_images,
+  public.issue_votes, public.comments, public.issue_assignments, public.issue_history,
+  public.notifications, public.feedback, public.contact_submissions to service_role;
+revoke execute on function public.find_similar_issues(text,uuid,uuid) from public, anon;
+grant execute on function public.find_similar_issues(text,uuid,uuid) to authenticated;
+grant execute on function public.current_user_role(), public.current_user_institution() to authenticated;
+grant execute on function public.get_public_campus_stats() to anon, authenticated;
 
 -- Enable Realtime replication for live multi-session synchronization
 do $$

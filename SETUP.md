@@ -29,16 +29,19 @@ Copy `.env.example` to `.env.local` and configure:
 
 1. Open your Supabase project → **SQL Editor**.
 2. Run `supabase/migrations/001_initial_schema.sql`.
-3. Run `supabase/seed.sql` to populate the default institution, 6 maintenance departments, 11 bilingual categories, and 8 campus buildings.
-4. In **Authentication → URL Configuration**, add `http://localhost:3000/auth/callback` and `http://localhost:3000/reset-password` to Redirect URLs.
+3. Run incremental migration `supabase/migrations/002_institution_membership_verification.sql` to enable database-level institutional email domain verification and pending-member admin approval.
+4. Run `supabase/seed.sql` to populate the default institution, 6 maintenance departments, 11 bilingual categories, and 8 campus buildings.
+5. In **Authentication → URL Configuration**, add `http://localhost:3000/auth/callback` and `http://localhost:3000/reset-password` to Redirect URLs.
 
 ## 4. Development Seed Data (Optional Demo)
 
-To populate 4 fictional demo accounts (Student, Staff, Admin) and 36 sample issues with comments, votes, and history:
+To populate 4 fictional demo accounts (Student A, Student B, Staff, Admin) and 36 sample issues across all 8 statuses with comments, votes, notifications, and history:
 
 ```bash
 npm run seed:dev
 ```
+
+Temporary credentials are written locally to Git-ignored `.seed-credentials.local.json` (never printed to stdout or committed).
 
 ## 5. Assigning Staff or Admin Roles Securely
 

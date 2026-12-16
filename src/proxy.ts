@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveEffectiveMembershipStatus } from "@/lib/permissions/institution";
 import { getSupabaseConfig, isSupabaseConfigured } from "@/lib/supabase/config";
 
 const PROTECTED_PREFIXES = [
@@ -57,26 +58,34 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+  if (isProtected && user) {
     const { data: roleRow } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("*")
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (roleRow?.role !== "admin") {
+    const role = roleRow?.role ?? "student";
+    const membershipStatus = resolveEffectiveMembershipStatus({
+      dbMembershipStatus:
+        (roleRow as { membership_status?: string } | null)?.membership_status ?? null,
+      email: user.email,
+      role,
+    });
+
+    if (membershipStatus !== "verified") {
+      return NextResponse.redirect(new URL("/pending-verification", request.url));
+    }
+
+    if ((pathname === "/admin" || pathname.startsWith("/admin/")) && role !== "admin") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-  }
 
-  if (user && (pathname === "/staff" || pathname.startsWith("/staff/"))) {
-    const { data: roleRow } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (roleRow?.role !== "staff" && roleRow?.role !== "admin") {
+    if (
+      (pathname === "/staff" || pathname.startsWith("/staff/")) &&
+      role !== "staff" &&
+      role !== "admin"
+    ) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }

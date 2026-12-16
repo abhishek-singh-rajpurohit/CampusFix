@@ -25,6 +25,8 @@ CampusFix uses **Supabase PostgreSQL** with UUID primary keys, foreign key const
 ## Security & Triggers
 
 - `public.handle_new_user()` trigger runs on `auth.users` insert: creates `profiles` and **always assigns `role = 'student'`** in `user_roles`.
-- `public.current_user_role()` `SECURITY DEFINER` helper supports non-recursive RLS checks.
+- Incremental migration `supabase/migrations/002_institution_membership_verification.sql` adds `institutions.allowed_email_domains`, `user_roles.membership_status` (`pending` | `verified` | `rejected`), domain-aware signup verification, `notify_institution_admins(...)` RPC, and admin membership approval policies.
+- `public.current_user_role()` and `public.current_user_institution()` `SECURITY DEFINER` helpers support non-recursive RLS checks.
+- `public.get_public_campus_stats()` `SECURITY DEFINER` RPC returns only aggregated counts for public landing metrics without exposing private issue rows.
 - `public.find_similar_issues(p_title, p_category_id, p_location_id)` uses `pg_trgm` similarity + building/category matching for duplicate detection.
-- Storage bucket `issue-evidence` is private (`public = false`) with 5 MB file limit and MIME restriction (`image/jpeg`, `image/png`, `image/webp`), accessed via signed URLs.
+- Storage bucket `issue-evidence` is private (`public = false`) with 5 MB file limit, MIME restriction (`image/jpeg`, `image/png`, `image/webp`), and folder-ownership / `issue_images` RLS policies accessed via signed URLs.
